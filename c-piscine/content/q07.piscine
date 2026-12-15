@@ -1,0 +1,750 @@
+@@QUEST q07
+title: Memory: malloc & free
+summary: Dynamic allocation, building new strings and arrays, ft_split.
+
+@@LESSON
+# الكويست 07 — الذاكرة الديناميكية (malloc و free)
+
+## الـ Stack والـ Heap
+| | Stack | Heap |
+|---|---|---|
+| مين يحجز؟ | المترجم، بشكل تلقائي | أنت، بـ `malloc` |
+| متى ينحذف؟ | أول ما تخلص الدالة | لما تسوي `free` |
+| الحجم | صغير (8MB تقريباً) | كبير |
+
+```c
+char *bad(void)
+{
+	char buf[10] = "hi";
+	return (buf);     /* غلط! buf ينحذف أول ما تخلص الدالة */
+}
+
+char *good(void)
+{
+	char *p = malloc(3);
+	if (!p)
+		return (NULL);   /* malloc ممكن يفشل! */
+	p[0] = 'h'; p[1] = 'i'; p[2] = '\0';
+	return (p);          /* اللي استدعى الدالة مسؤول يسوي free(p) */
+}
+```
+
+## malloc
+```c
+void *malloc(size_t size);   /* يحجز size بايت، ويرجع NULL لو فشل */
+```
+- لنص طوله `len`، احجز `len + 1` عشان مكان `'\0'`.
+- لمصفوفة `n` أرقام: `malloc(sizeof(int) * n)`.
+- لمصفوفة نصوص: `malloc(sizeof(char *) * (n + 1))`، والخانة الأخيرة `NULL`.
+
+## free
+```c
+free(p);    /* يرجّع الذاكرة */
+```
+- **Memory leak**: حجزت ذاكرة وما سويت لها `free`.
+- **Double free**: سويت `free` مرتين لنفس المؤشر، والبرنامج يطيح.
+- **Use after free**: استخدمت المؤشر بعد ما سويت له `free`.
+
+المصحح يشغّل كودك مع **AddressSanitizer**، فأي تجاوز للحدود أو استخدام بعد `free` يطلع لك مع رقم السطر:
+```
+ERROR: AddressSanitizer: heap-buffer-overflow
+    in ft_strdup ft_strdup.c:12
+```
+
+## مؤشر على مؤشر لإرجاع مصفوفة
+```c
+int ft_ultimate_range(int **range, int min, int max)
+{
+	*range = malloc(...);   /* نكتب في المؤشر اللي عند اللي استدعى الدالة */
+	...
+}
+```
+
+## ft_split: تمرين البسين المشهور
+تقسيم `"  hello  world "` إلى `{"hello", "world", NULL}`:
+1. **احسب** عدد الكلمات.
+2. احجز مصفوفة المؤشرات (عدد الكلمات + 1).
+3. لكل كلمة: احسب طولها، واحجز لها، وانسخها.
+4. حط `NULL` في الآخر.
+
+> فكّر دايماً: "مين بيسوي free لهالذاكرة؟"
+
+## C الحديثة: الذاكرة بدون مفاجآت
+**قراءة سطر بأي طول:** كتاب K&R يقرأ السطر في `char line[1000]`، وأي سطر أطول ينقص بصمت. الحين نستخدم `getline` (من POSIX 2008): هي تسوي `malloc`/`realloc` بنفسها:
+```c
+char    *line = nullptr;
+size_t  cap = 0;
+ssize_t len;
+
+while ((len = getline(&line, &cap, stdin)) != -1)
+	printf("%zd: %s", len, line);
+free(line);                       // مرة وحدة في الآخر
+```
+
+**الغلطة الكلاسيكية في `realloc`:**
+```c
+p = realloc(p, n);         // ✗ لو فشلت، ترجع NULL والذاكرة القديمة تضيع (leak)
+tmp = realloc(p, n);       // ✓
+if (!tmp) { /* p للحين صالح */ }
+else p = tmp;
+```
+
+**`calloc(count, size)` تتحقق من الـ overflow:** `count * size` ممكن يطلع أكبر من `SIZE_MAX`، والـ `calloc` الحقيقية ترجع `NULL` بدل ما تحجز مكان صغير. تقدر تسوي نفس الشي في `ft_calloc`: `if (size && count > SIZE_MAX / size) return (nullptr);`
+
+**أشياء صغيرة مهمة:**
+- `free(nullptr)` مسموحة وما تسوي شي.
+- بعد `free(p)`، لا تستخدم `p` (*use-after-free*). وإذا بيبقى المؤشر موجود، حطه `nullptr`.
+- `strdup` و `strndup` صاروا جزء من C23 رسمياً (قبلها كانوا POSIX بس).
+
+@@EXERCISE ft_strdup
+type: function
+allowed: malloc
+proto: char *ft_strdup(const char *src);
+
+@@SUBJECT
+## ft_strdup
+
+### Instructions
+
+Reproduce the behavior of the function `strdup` (`man strdup`): allocate (with `malloc`) a new string that is a copy of `src`, and return it.
+
+### Expected function
+
+```c
+char *ft_strdup(const char *src);
+```
+
+### Usage
+
+```c
+char *s = ft_strdup("piscine");
+
+printf("%s\n", s);
+free(s);
+```
+
+```console
+piscine
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+char	*ft_strdup(const char *src)
+{
+	int		len;
+	char	*d;
+
+	len = 0;
+	while (src[len])
+		len++;
+	d = malloc(len + 1);
+	if (!d)
+		return (NULL);
+	len = 0;
+	while (src[len])
+	{
+		d[len] = src[len];
+		len++;
+	}
+	d[len] = '\0';
+	return (d);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	char src[200];
+	rnd_str(src, k == 0 ? 0 : rnd(1, 190), PRINTABLE);
+	char *d = ft_strdup(src);
+	if (d == src) FAIL("ft_strdup(%s) must return a NEW string", Q(src));
+	CHECK_STR(F("ft_strdup(%s)", Q(src)), d, src);
+	free(d);
+}
+
+@@EXERCISE ft_range
+type: function
+allowed: malloc
+proto: int *ft_range(int min, int max);
+
+@@SUBJECT
+## ft_range
+
+### Instructions
+
+Write a function that returns a newly allocated array of `int` containing all the values from `min` (included) to `max` (excluded).
+
+If `min >= max`, return `NULL`.
+
+### Expected function
+
+```c
+int *ft_range(int min, int max);
+```
+
+### Usage
+
+```c
+int *t = ft_range(-2, 3);
+
+for (int i = 0; i < 5; i++)
+	printf("%d ", t[i]);
+printf("\n");
+free(t);
+```
+
+```console
+-2 -1 0 1 2
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+int	*ft_range(int min, int max)
+{
+	int	*t;
+	int	i;
+
+	if (min >= max)
+		return (NULL);
+	t = malloc(sizeof(int) * ((long)max - min));
+	if (!t)
+		return (NULL);
+	i = 0;
+	while (min < max)
+		t[i++] = min++;
+	return (t);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	int min = rnd(-50, 50), max = k < 5 ? min - rnd(0, 3) : min + rnd(1, 60);
+	int *g = ft_range(min, max);
+	if (min >= max)
+	{
+		if (g) FAIL("ft_range(%d, %d) must return NULL", min, max);
+		continue;
+	}
+	if (!g) FAIL("ft_range(%d, %d) returned NULL", min, max);
+	int *e = ref_ft_range(min, max);
+	CHECK_INTS(F("ft_range(%d, %d)", min, max), g, e, max - min);
+	free(g); free(e);
+}
+
+@@EXERCISE ft_ultimate_range
+type: function
+allowed: malloc
+proto: int ft_ultimate_range(int **range, int min, int max);
+
+@@SUBJECT
+## ft_ultimate_range
+
+### Instructions
+
+Write a function that allocates an array of `int` containing all the values from `min` (included) to `max` (excluded), and stores its address in `*range`.
+
+- Return the size of the array.
+- If `min >= max`, set `*range` to `NULL` and return `0`.
+- If the allocation fails, return `-1`.
+
+### Expected function
+
+```c
+int ft_ultimate_range(int **range, int min, int max);
+```
+
+### Usage
+
+```c
+int *t;
+int size = ft_ultimate_range(&t, 5, 10);
+
+printf("size = %d:", size);
+for (int i = 0; i < size; i++)
+	printf(" %d", t[i]);
+printf("\n");
+free(t);
+```
+
+```console
+size = 5: 5 6 7 8 9
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+int	ft_ultimate_range(int **range, int min, int max)
+{
+	int	i;
+
+	if (min >= max)
+	{
+		*range = NULL;
+		return (0);
+	}
+	*range = malloc(sizeof(int) * ((long)max - min));
+	if (!*range)
+		return (-1);
+	i = 0;
+	while (min + i < max)
+	{
+		(*range)[i] = min + i;
+		i++;
+	}
+	return (i);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	int min = rnd(-50, 50), max = k < 5 ? min - rnd(0, 3) : min + rnd(1, 60);
+	int *g = (int *)1, *e;
+	int gs = ft_ultimate_range(&g, min, max);
+	int es = ref_ft_ultimate_range(&e, min, max);
+	CHECK_INT(F("ft_ultimate_range(&range, %d, %d) return value", min, max), gs, es);
+	if (es == 0)
+	{
+		if (g) FAIL("ft_ultimate_range(&range, %d, %d) must set *range to NULL", min, max);
+		continue;
+	}
+	CHECK_INTS(F("ft_ultimate_range(&range, %d, %d); range", min, max), g, e, es);
+	free(g); free(e);
+}
+
+@@EXERCISE ft_strjoin
+type: function
+allowed: malloc
+proto: char *ft_strjoin(int size, char **strs, const char *sep);
+
+@@SUBJECT
+## ft_strjoin
+
+### Instructions
+
+Write a function that concatenates the `size` strings of `strs`, separated by the string `sep`, into a newly allocated string.
+
+If `size` is `0`, return an **empty** allocated string (that can be freed).
+
+### Expected function
+
+```c
+char *ft_strjoin(int size, char **strs, const char *sep);
+```
+
+### Usage
+
+```c
+char *words[] = {"one", "two", "three"};
+char *s = ft_strjoin(3, words, ", ");
+
+printf("%s\n", s);
+```
+
+```console
+one, two, three
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+static int	len(const char *s)
+{
+	int	i;
+
+	i = 0;
+	while (s[i])
+		i++;
+	return (i);
+}
+
+static char	*cpy(char *d, const char *s)
+{
+	while (*s)
+		*d++ = *s++;
+	return (d);
+}
+
+char	*ft_strjoin(int size, char **strs, const char *sep)
+{
+	int		total;
+	int		i;
+	char	*res;
+	char	*p;
+
+	total = 1;
+	i = 0;
+	while (i < size)
+		total += len(strs[i++]);
+	if (size > 0)
+		total += (size - 1) * len(sep);
+	res = malloc(total);
+	if (!res)
+		return (NULL);
+	p = res;
+	i = 0;
+	while (i < size)
+	{
+		p = cpy(p, strs[i]);
+		if (i < size - 1)
+			p = cpy(p, sep);
+		i++;
+	}
+	*p = '\0';
+	return (res);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	int n = k < 2 ? k : rnd(2, 8);
+	char words[8][12], sep[5], *strs[8];
+	rnd_str(sep, rnd(0, 4), ", -/");
+	for (int i = 0; i < n; i++)
+		strs[i] = rnd_str(words[i], rnd(0, 10), LOWER);
+	char *g = ft_strjoin(n, strs, sep), *e = ref_ft_strjoin(n, strs, sep);
+	char desc[400] = "{";
+	for (int i = 0; i < n; i++)
+		strcat(strcat(desc, i ? ", " : ""), Q(strs[i]));
+	strcat(desc, "}");
+	CHECK_STR(F("ft_strjoin(%d, %s, %s)", n, desc, Q(sep)), g, e);
+	free(g); free(e);
+}
+
+@@EXERCISE ft_substr
+type: function
+allowed: malloc
+proto: char *ft_substr(const char *s, size_t start, size_t len);
+
+@@SUBJECT
+## ft_substr
+
+### Instructions
+
+Write a function that returns a newly allocated substring of `s`, starting at index `start` and of maximum length `len`.
+
+- If `start` is greater than or equal to the length of `s`, return an empty allocated string.
+- The substring never goes past the end of `s`.
+
+### Expected function
+
+```c
+char *ft_substr(const char *s, size_t start, size_t len);
+```
+
+### Usage
+
+```c
+printf("%s\n", ft_substr("Hello piscine", 6, 3));
+printf("%s\n", ft_substr("Hello piscine", 6, 100));
+printf("[%s]\n", ft_substr("Hello", 10, 2));
+```
+
+```console
+pis
+piscine
+[]
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+char	*ft_substr(const char *s, size_t start, size_t len)
+{
+	unsigned int	slen;
+	unsigned int	i;
+	char			*r;
+
+	slen = 0;
+	while (s[slen])
+		slen++;
+	if (start >= slen)
+		len = 0;
+	else if (len > slen - start)
+		len = slen - start;
+	r = malloc(len + 1);
+	if (!r)
+		return (NULL);
+	i = 0;
+	while (i < len)
+	{
+		r[i] = s[start + i];
+		i++;
+	}
+	r[i] = '\0';
+	return (r);
+}
+
+@@TEST
+for (int k = 0; k < 60; k++)
+{
+	char s[40];
+	rnd_str(s, rnd(0, 30), ALNUM);
+	unsigned st = (unsigned)rnd(0, 35), ln = k == 0 ? 4000000000u : (unsigned)rnd(0, 35);
+	char *g = ft_substr(s, st, ln), *e = ref_ft_substr(s, st, ln);
+	CHECK_STR(F("ft_substr(%s, %u, %u)", Q(s), st, ln), g, e);
+	free(g); free(e);
+}
+
+@@EXERCISE ft_itoa
+type: function
+allowed: malloc
+proto: char *ft_itoa(int n);
+
+@@SUBJECT
+## ft_itoa
+
+### Instructions
+
+Write a function that converts the integer `n` into a newly allocated string. All `int` values must be handled, including `-2147483648`.
+
+### Expected function
+
+```c
+char *ft_itoa(int n);
+```
+
+### Usage
+
+```c
+printf("%s\n", ft_itoa(-42));
+printf("%s\n", ft_itoa(0));
+printf("%s\n", ft_itoa(-2147483648));
+```
+
+```console
+-42
+0
+-2147483648
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+char	*ft_itoa(int n)
+{
+	long	v;
+	int		len;
+	char	*s;
+
+	v = n;
+	len = (v <= 0);
+	while (v)
+	{
+		v /= 10;
+		len++;
+	}
+	s = malloc(len + 1);
+	if (!s)
+		return (NULL);
+	s[len] = '\0';
+	v = n;
+	if (v < 0)
+		v = -v;
+	while (len--)
+	{
+		s[len] = '0' + v % 10;
+		v /= 10;
+	}
+	if (n < 0)
+		s[0] = '-';
+	return (s);
+}
+
+@@TEST
+int fixed[] = {0, 1, -1, 9, 10, -10, 42, -42, 1000000, INT_MAX, INT_MIN};
+for (int i = 0; i < 11; i++)
+{
+	char *g = ft_itoa(fixed[i]);
+	CHECK_STR(F("ft_itoa(%d)", fixed[i]), g, F("%d", fixed[i]));
+	free(g);
+}
+for (int i = 0; i < 50; i++)
+{
+	int n = (int)((unsigned)rand() * 2654435761u);
+	char *g = ft_itoa(n);
+	CHECK_STR(F("ft_itoa(%d)", n), g, F("%d", n));
+	free(g);
+}
+
+@@EXERCISE ft_split
+type: function
+allowed: malloc, free
+proto: char **ft_split(const char *str, const char *charset);
+
+@@SUBJECT
+## ft_split
+
+### Instructions
+
+Write a function that splits the string `str` into words. Any character of the string `charset` is a separator.
+
+- Return a newly allocated array of newly allocated strings (one per word), terminated by a `NULL` pointer.
+- Empty words are not included: consecutive separators count as one.
+- If `str` has no words, return an array containing only `NULL`.
+
+### Expected function
+
+```c
+char **ft_split(const char *str, const char *charset);
+```
+
+### Usage
+
+```c
+char **t = ft_split("  hello,, piscine  C ", " ,");
+
+for (int i = 0; t[i]; i++)
+	printf("[%s]\n", t[i]);
+```
+
+```console
+[hello]
+[piscine]
+[C]
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+static int	is_sep(char c, const char *set)
+{
+	while (*set)
+		if (*set++ == c)
+			return (1);
+	return (0);
+}
+
+static int	count_words(const char *s, const char *set)
+{
+	int	n;
+
+	n = 0;
+	while (*s)
+	{
+		while (*s && is_sep(*s, set))
+			s++;
+		if (*s)
+			n++;
+		while (*s && !is_sep(*s, set))
+			s++;
+	}
+	return (n);
+}
+
+char	**ft_split(const char *str, const char *charset)
+{
+	char	**t;
+	int		i;
+	int		len;
+	int		k;
+
+	t = malloc(sizeof(char *) * (count_words(str, charset) + 1));
+	if (!t)
+		return (NULL);
+	i = 0;
+	while (*str)
+	{
+		while (*str && is_sep(*str, charset))
+			str++;
+		len = 0;
+		while (str[len] && !is_sep(str[len], charset))
+			len++;
+		if (len)
+		{
+			t[i] = malloc(len + 1);
+			k = -1;
+			while (++k < len)
+				t[i][k] = str[k];
+			t[i++][len] = '\0';
+			str += len;
+		}
+	}
+	t[i] = NULL;
+	return (t);
+}
+
+@@TEST
+char *fixed[][2] = {{"  hello,, piscine  C ", " ,"}, {"", " "}, {"     ", " "}, {"one", " "}, {"a-b-c", "-"}, {"no separators here", ""}, {"x", "x"}};
+for (int k = 0; k < 47; k++)
+{
+	char buf[80], set[6], *s, *cs;
+	if (k < 7) { s = fixed[k][0]; cs = fixed[k][1]; }
+	else { s = rnd_str(buf, rnd(0, 60), "ab  ,-"); cs = rnd_str(set, rnd(1, 3), " ,-"); }
+	char **g = ft_split(s, cs), **e = ref_ft_split(s, cs);
+	if (!g) FAIL("ft_split(%s, %s) returned NULL", Q(s), Q(cs));
+	int i = 0;
+	for (; e[i]; i++)
+	{
+		if (!g[i]) piscine_fail(F("ft_split(%s, %s)[%d]", Q(s), Q(cs), i), "NULL", Q(e[i]));
+		CHECK_STR(F("ft_split(%s, %s)[%d]", Q(s), Q(cs), i), g[i], e[i]);
+	}
+	if (g[i]) piscine_fail(F("ft_split(%s, %s)[%d]", Q(s), Q(cs), i), Q(g[i]), "NULL");
+	for (i = 0; e[i]; i++) { free(g[i]); free(e[i]); }
+	free(g); free(e);
+}
+
+@@EXERCISE ft_calloc
+type: function
+allowed: malloc
+proto: void *ft_calloc(size_t count, size_t size);
+
+@@SUBJECT
+## ft_calloc
+
+### Instructions
+
+Reproduce the behavior of `calloc` (`man calloc`): allocate memory for an array of `count` elements of `size` bytes each, and set **every byte** to `0`.
+
+- If `count * size` overflows, return `NULL`.
+- If `count` or `size` is `0`, return a valid pointer that can be freed (allocate 1 byte).
+
+### Expected function
+
+```c
+void *ft_calloc(size_t count, size_t size);
+```
+
+### Usage
+
+```c
+int *t = ft_calloc(5, sizeof(int));
+/* t = {0, 0, 0, 0, 0} */
+free(t);
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+void	*ft_calloc(size_t count, size_t size)
+{
+	unsigned char	*p;
+	unsigned long	total;
+	unsigned long	i;
+
+	if (size && count > (unsigned long)-1 / size)
+		return (NULL);
+	total = count * size;
+	if (total == 0)
+		total = 1;
+	p = malloc(total);
+	if (!p)
+		return (NULL);
+	i = 0;
+	while (i < total)
+		p[i++] = 0;
+	return (p);
+}
+
+@@TEST
+for (int k = 0; k < 30; k++)
+{
+	unsigned long c = (unsigned long)rnd(0, 200), s = (unsigned long)rnd(0, 16);
+	unsigned char *p = ft_calloc(c, s);
+	if (!p) FAIL("ft_calloc(%lu, %lu) returned NULL", c, s);
+	for (unsigned long i = 0; i < c * s; i++)
+		if (p[i]) FAIL("ft_calloc(%lu, %lu): byte %lu is %d, expected 0", c, s, i, p[i]);
+	free(p);
+}
+void *big = ft_calloc((unsigned long)-1 / 2, 4);
+if (big) FAIL("ft_calloc(ULONG_MAX / 2, 4) must return NULL (overflow)");

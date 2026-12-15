@@ -1,0 +1,679 @@
+@@QUEST q10
+title: Function pointers
+summary: Pass behaviour as a parameter: foreach, map, count_if, custom sorting.
+
+@@LESSON
+# الكويست 10 — مؤشرات الدوال (Function pointers)
+
+## الدالة لها عنوان بعد!
+مثل ما المتغير له عنوان في الذاكرة، الدالة بعد لها عنوان. وتقدر تخزنه في متغير وتمرره لدالة ثانية.
+
+```c
+int add(int a, int b) { return (a + b); }
+
+int (*op)(int, int);   /* op: مؤشر على دالة تاخذ int,int وترجع int */
+op = &add;             /* أو op = add; */
+printf("%d\n", op(2, 3));   /* 5 */
+```
+
+### كيف تقرأ الكتابة الغريبة هذي؟
+```
+int (*op)(int, int)
+ │    │      │
+ │    │      └─ الـ parameters
+ │    └─ op مؤشر (الأقواس ضرورية!)
+ └─ نوع القيمة اللي ترجع
+```
+بدون الأقواس، `int *op(int, int)` تصير دالة ترجع `int *`. وهذا شي ثاني تماماً.
+
+## ليش مفيدة؟
+تخلّيك تكتب دالة **عامة**، واللي يستدعيها يحدد السلوك:
+```c
+void ft_foreach(int *tab, int length, void (*f)(int))
+{
+	for (int i = 0; i < length; i++)
+		f(tab[i]);
+}
+
+ft_foreach(tab, 5, &ft_putnbr);    /* يطبع كل عنصر */
+```
+
+## ترتيب بمقارنة مخصصة
+هذي نفس فكرة `qsort` في المكتبة القياسية:
+```c
+void ft_advanced_sort_string_tab(char **tab, int (*cmp)(char *, char *));
+
+ft_advanced_sort_string_tab(words, &ft_strcmp);       /* أبجدي */
+ft_advanced_sort_string_tab(words, &cmp_by_length);   /* حسب الطول */
+```
+الـ `cmp` ترجع رقم موجب إذا الأول لازم يجي **بعد** الثاني.
+
+## typedef يسهّل الكتابة
+```c
+typedef int (*t_cmp)(char *, char *);
+void sort(char **tab, t_cmp cmp);
+```
+
+## مصفوفة دوال (فكرة متقدمة)
+```c
+int (*ops[])(int, int) = {add, sub, mul};
+ops[1](10, 3);   /* sub → 7 */
+```
+هذي تقدر تستخدمها بدل سلسلة `if/else` في برنامج مثل `do_op`.
+
+## reduce (fold)
+تجمع المصفوفة كلها في قيمة وحدة:
+```
+reduce({1, 2, 3, 4}, 0, add) = ((((0+1)+2)+3)+4) = 10
+```
+
+## `qsort` و `bsearch`: مؤشرات الدوال في المكتبة القياسية
+```c
+#include <stdlib.h>
+
+int cmp_int(const void *a, const void *b)
+{
+	int x = *(const int *)a;
+	int y = *(const int *)b;
+	return ((x > y) - (x < y));          // ✓ دايماً -1 أو 0 أو 1
+}
+
+int tab[] = {5, 2, 9, 1};
+qsort(tab, 4, sizeof(int), cmp_int);
+```
+> **لا تكتب `return (x - y);`!** لو `x = INT_MAX` و `y = -1`، صار overflow، والنتيجة undefined.
+
+`qsort` تستقبل **مؤشرات على العناصر**. فإذا المصفوفة `char *words[]`، كل عنصر نوعه `char *`، والمقارنة تستقبل `char *const *`:
+```c
+int cmp_str(const void *a, const void *b)
+{
+	return (strcmp(*(char *const *)a, *(char *const *)b));
+}
+```
+
+## الدوال بعدد arguments متغير (`...`)
+`printf` تستقبل أي عدد من الـ arguments. تقدر تكتب مثلها بـ `<stdarg.h>` (الفصل 7 في كتاب K&R):
+```c
+#include <stdarg.h>
+
+int sum(int count, ...)
+{
+	va_list ap;
+	int     total = 0;
+
+	va_start(ap, count);            // C23: تقدر تكتب va_start(ap) بس
+	for (int i = 0; i < count; i++)
+		total += va_arg(ap, int);   // لازم تعطيه النوع الصحيح
+	va_end(ap);
+	return (total);
+}
+```
+الدالة **ما تعرف** كم argument وصلها ولا أنواعهم: لازم تعرف من شي ثاني (عدد مثل `count`، أو format مثل `printf`). وإذا النوع غلط، النتيجة undefined. هذي الأداة اللي بتحتاجها في سؤال `mini_printf`.
+
+@@EXERCISE ft_foreach
+type: function
+allowed:
+proto: void ft_foreach(int *tab, int length, void (*f)(int));
+
+@@SUBJECT
+## ft_foreach
+
+### Instructions
+
+Write a function that applies the function `f`, in order, to every element of the array `tab` of `length` elements.
+
+### Expected function
+
+```c
+void ft_foreach(int *tab, int length, void (*f)(int));
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+
+void ft_foreach(int *tab, int length, void (*f)(int));
+
+void print_nbr(int n)
+{
+	printf("%d", n);
+}
+
+int main(void)
+{
+	int tab[3] = {1, 2, 3};
+
+	ft_foreach(tab, 3, &print_nbr);
+	printf("\n");
+	return (0);
+}
+```
+
+```console
+123
+```
+
+@@SOLUTION
+void	ft_foreach(int *tab, int length, void (*f)(int))
+{
+	int	i;
+
+	i = 0;
+	while (i < length)
+		f(tab[i++]);
+}
+
+@@TEST
+static int seen[200], nseen;
+void rec(int x) { seen[nseen++] = x; }
+void piscine_tests(void)
+{
+	int tab[200];
+	for (int k = 0; k < 20; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 200);
+		for (int i = 0; i < n; i++) tab[i] = rnd(-999, 999);
+		nseen = 0;
+		ft_foreach(tab, n, &rec);
+		CHECK_INT(F("ft_foreach(tab, %d, f): number of calls", n), nseen, n);
+		CHECK_INTS(F("ft_foreach(%s, %d, f): values received by f", show_ints(tab, n > 20 ? 20 : n), n), seen, tab, n);
+	}
+}
+
+@@EXERCISE ft_map
+type: function
+allowed: malloc
+proto: int *ft_map(int *tab, int length, int (*f)(int));
+
+@@SUBJECT
+## ft_map
+
+### Instructions
+
+Write a function that returns a **newly allocated** array of `length` integers, where each element is the result of `f` applied to the element at the same index in `tab`. `tab` is not modified.
+
+### Expected function
+
+```c
+int *ft_map(int *tab, int length, int (*f)(int));
+```
+
+### Usage
+
+```c
+int square(int x) { return (x * x); }
+
+int main(void)
+{
+	int tab[4] = {1, 2, 3, 4};
+	int *r = ft_map(tab, 4, &square);
+
+	for (int i = 0; i < 4; i++)
+		printf("%d ", r[i]);
+	printf("\n");
+	free(r);
+	return (0);
+}
+```
+
+```console
+1 4 9 16
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+int	*ft_map(int *tab, int length, int (*f)(int))
+{
+	int	*r;
+	int	i;
+
+	r = malloc(sizeof(int) * (length > 0 ? length : 1));
+	if (!r)
+		return (NULL);
+	i = 0;
+	while (i < length)
+	{
+		r[i] = f(tab[i]);
+		i++;
+	}
+	return (r);
+}
+
+@@TEST
+int sq(int x) { return x * x; }
+int neg(int x) { return -x; }
+void piscine_tests(void)
+{
+	int tab[50], copy[50], exp[50];
+	for (int k = 0; k < 20; k++)
+	{
+		int n = rnd(1, 50);
+		int (*f)(int) = k % 2 ? &sq : &neg;
+		for (int i = 0; i < n; i++) { copy[i] = tab[i] = rnd(-99, 99); exp[i] = f(tab[i]); }
+		int *r = ft_map(tab, n, f);
+		CHECK_INTS(F("ft_map(%s, %d, %s)", show_ints(copy, n), n, k % 2 ? "square" : "negate"), r, exp, n);
+		CHECK_INTS("ft_map must not modify tab", tab, copy, n);
+		if (r == tab) FAIL("ft_map must return a NEW array");
+		free(r);
+	}
+}
+
+@@EXERCISE ft_any
+type: function
+allowed:
+proto: int ft_any(char **tab, int (*f)(char *));
+
+@@SUBJECT
+## ft_any
+
+### Instructions
+
+Write a function that returns `1` if **at least one** string of the array `tab` makes `f` return a non-zero value, and `0` otherwise.
+
+The array `tab` ends with a `NULL` pointer.
+
+### Expected function
+
+```c
+int ft_any(char **tab, int (*f)(char *));
+```
+
+### Usage
+
+```c
+int is_empty(char *s) { return (s[0] == '\0'); }
+
+char *t1[] = {"a", "", "c", NULL};
+char *t2[] = {"a", "b", NULL};
+printf("%d %d\n", ft_any(t1, &is_empty), ft_any(t2, &is_empty));
+```
+
+```console
+1 0
+```
+
+@@SOLUTION
+int	ft_any(char **tab, int (*f)(char *))
+{
+	while (*tab)
+		if (f(*tab++))
+			return (1);
+	return (0);
+}
+
+@@TEST
+int is_empty(char *s) { return s[0] == '\0'; }
+int starts_z(char *s) { return s[0] == 'z' ? 42 : 0; }
+void piscine_tests(void)
+{
+	char w[10][6], *tab[11];
+	for (int k = 0; k < 40; k++)
+	{
+		int n = rnd(0, 10);
+		char desc[200] = "{";
+		for (int i = 0; i < n; i++) { tab[i] = rnd_str(w[i], rnd(0, 3), "xyz"); strcat(strcat(desc, Q(tab[i])), ", "); }
+		tab[n] = NULL;
+		strcat(desc, "NULL}");
+		int (*f)(char *) = k % 2 ? &is_empty : &starts_z;
+		CHECK_INT(F("ft_any(%s, %s)", desc, k % 2 ? "is_empty" : "starts_with_z"), ft_any(tab, f), ref_ft_any(tab, f));
+	}
+}
+
+@@EXERCISE ft_count_if
+type: function
+allowed:
+proto: int ft_count_if(char **tab, int length, int (*f)(char *));
+
+@@SUBJECT
+## ft_count_if
+
+### Instructions
+
+Write a function that returns the number of strings of the array `tab` (of `length` elements) for which `f` returns a non-zero value.
+
+### Expected function
+
+```c
+int ft_count_if(char **tab, int length, int (*f)(char *));
+```
+
+### Usage
+
+```c
+int is_long(char *s) { return (strlen(s) > 3); }
+
+char *t[] = {"C", "piscine", "is", "great"};
+printf("%d\n", ft_count_if(t, 4, &is_long));
+```
+
+```console
+2
+```
+
+@@SOLUTION
+int	ft_count_if(char **tab, int length, int (*f)(char *))
+{
+	int	i;
+	int	n;
+
+	i = 0;
+	n = 0;
+	while (i < length)
+		if (f(tab[i++]))
+			n++;
+	return (n);
+}
+
+@@TEST
+int is_long(char *s) { return strlen(s) > 3 ? 7 : 0; }
+void piscine_tests(void)
+{
+	char w[30][8], *tab[30];
+	for (int k = 0; k < 30; k++)
+	{
+		int n = rnd(0, 30);
+		for (int i = 0; i < n; i++) tab[i] = rnd_str(w[i], rnd(0, 6), LOWER);
+		CHECK_INT(F("ft_count_if(%d random words, %d, is_long)", n, n), ft_count_if(tab, n, &is_long), ref_ft_count_if(tab, n, &is_long));
+	}
+}
+
+@@EXERCISE ft_is_sort
+type: function
+allowed:
+proto: int ft_is_sort(int *tab, int length, int (*f)(int, int));
+
+@@SUBJECT
+## ft_is_sort
+
+### Instructions
+
+Write a function that returns `1` if the array `tab` is sorted, and `0` otherwise.
+
+- `f(a, b)` returns a negative number if `a < b`, `0` if `a == b`, and a positive number if `a > b`.
+- The array is considered sorted if it is sorted in **ascending OR descending** order (according to `f`).
+- An array of 0 or 1 element is sorted.
+
+### Expected function
+
+```c
+int ft_is_sort(int *tab, int length, int (*f)(int, int));
+```
+
+### Usage
+
+```c
+int cmp(int a, int b) { return (a - b); }
+
+int a[4] = {1, 2, 2, 5};
+int b[4] = {9, 3, 3, 0};
+int c[4] = {1, 3, 2, 4};
+printf("%d %d %d\n", ft_is_sort(a, 4, &cmp), ft_is_sort(b, 4, &cmp), ft_is_sort(c, 4, &cmp));
+```
+
+```console
+1 1 0
+```
+
+@@SOLUTION
+int	ft_is_sort(int *tab, int length, int (*f)(int, int))
+{
+	int	asc;
+	int	desc;
+	int	i;
+
+	asc = 1;
+	desc = 1;
+	i = 0;
+	while (i < length - 1)
+	{
+		if (f(tab[i], tab[i + 1]) > 0)
+			asc = 0;
+		if (f(tab[i], tab[i + 1]) < 0)
+			desc = 0;
+		i++;
+	}
+	return (asc || desc);
+}
+
+@@TEST
+int cmp(int a, int b) { return a - b; }
+void piscine_tests(void)
+{
+	int t[12];
+	for (int k = 0; k < 200; k++)
+	{
+		int n = rnd(0, 6);
+		for (int i = 0; i < n; i++) t[i] = rnd(0, 3);
+		if (k % 3 == 0) ref_ft_is_sort(t, 0, &cmp);
+		CHECK_INT(F("ft_is_sort(%s, %d, cmp)", show_ints(t, n), n), ft_is_sort(t, n, &cmp), ref_ft_is_sort(t, n, &cmp));
+	}
+}
+
+@@EXERCISE ft_sort_string_tab
+type: function
+allowed:
+proto: void ft_sort_string_tab(char **tab);
+
+@@SUBJECT
+## ft_sort_string_tab
+
+### Instructions
+
+Write a function that sorts, in **ASCII order**, the strings of the array `tab`. The array ends with a `NULL` pointer.
+
+Sort by swapping the **pointers** of the array.
+
+### Expected function
+
+```c
+void ft_sort_string_tab(char **tab);
+```
+
+### Usage
+
+```c
+char *t[] = {"pear", "Apple", "banana", "42", NULL};
+
+ft_sort_string_tab(t);
+/* t = {"42", "Apple", "banana", "pear", NULL} */
+```
+
+@@SOLUTION
+static int	cmp(char *a, char *b)
+{
+	while (*a && *a == *b)
+	{
+		a++;
+		b++;
+	}
+	return ((unsigned char)*a - (unsigned char)*b);
+}
+
+void	ft_sort_string_tab(char **tab)
+{
+	int		i;
+	int		j;
+	char	*t;
+
+	i = 0;
+	while (tab[i])
+	{
+		j = i + 1;
+		while (tab[j])
+		{
+			if (cmp(tab[i], tab[j]) > 0)
+			{
+				t = tab[i];
+				tab[i] = tab[j];
+				tab[j] = t;
+			}
+			j++;
+		}
+		i++;
+	}
+}
+
+@@TEST
+char w[20][6], *a[21], *b[21];
+for (int k = 0; k < 30; k++)
+{
+	int n = rnd(0, 20);
+	char desc[300] = "{";
+	for (int i = 0; i < n; i++) { a[i] = b[i] = rnd_str(w[i], rnd(0, 4), "abAB1"); strcat(strcat(desc, Q(a[i])), ", "); }
+	a[n] = b[n] = NULL;
+	strcat(desc, "NULL}");
+	ft_sort_string_tab(a);
+	ref_ft_sort_string_tab(b);
+	for (int i = 0; i <= n; i++)
+		if ((a[i] == NULL) != (b[i] == NULL) || (a[i] && strcmp(a[i], b[i])))
+			piscine_fail(F("ft_sort_string_tab(%s) — element %d", desc, i), Q(a[i]), Q(b[i]));
+}
+
+@@EXERCISE ft_advanced_sort_string_tab
+type: function
+allowed:
+proto: void ft_advanced_sort_string_tab(char **tab, int (*cmp)(char *, char *));
+
+@@SUBJECT
+## ft_advanced_sort_string_tab
+
+### Instructions
+
+Write a function that sorts the strings of the `NULL`-terminated array `tab`, using the comparison function `cmp`.
+
+`cmp(a, b)` returns a positive number if `a` must come **after** `b`.
+
+The sort must be **stable**: two strings that `cmp` considers equal keep their relative order.
+
+### Expected function
+
+```c
+void ft_advanced_sort_string_tab(char **tab, int (*cmp)(char *, char *));
+```
+
+### Usage
+
+```c
+int by_len(char *a, char *b) { return (strlen(a) - strlen(b)); }
+
+char *t[] = {"ccc", "a", "bb", "dd", NULL};
+ft_advanced_sort_string_tab(t, &by_len);
+/* t = {"a", "bb", "dd", "ccc", NULL} */
+```
+
+@@SOLUTION
+void	ft_advanced_sort_string_tab(char **tab, int (*cmp)(char *, char *))
+{
+	int		i;
+	int		j;
+	char	*t;
+
+	i = 1;
+	while (tab[0] && tab[i])
+	{
+		t = tab[i];
+		j = i - 1;
+		while (j >= 0 && cmp(tab[j], t) > 0)
+		{
+			tab[j + 1] = tab[j];
+			j--;
+		}
+		tab[j + 1] = t;
+		i++;
+	}
+}
+
+@@TEST
+int by_len(char *a, char *b) { return (int)strlen(a) - (int)strlen(b); }
+int rev(char *a, char *b) { return strcmp(b, a); }
+void piscine_tests(void)
+{
+	char w[20][6], *a[21], *b[21];
+	for (int k = 0; k < 40; k++)
+	{
+		int n = rnd(0, 20);
+		int (*c)(char *, char *) = k % 2 ? &by_len : &rev;
+		char desc[300] = "{";
+		for (int i = 0; i < n; i++) { a[i] = b[i] = rnd_str(w[i], rnd(0, 4), "abc"); strcat(strcat(desc, Q(a[i])), ", "); }
+		a[n] = b[n] = NULL;
+		strcat(desc, "NULL}");
+		ft_advanced_sort_string_tab(a, c);
+		ref_ft_advanced_sort_string_tab(b, c);
+		for (int i = 0; i <= n; i++)
+			if (a[i] != b[i])
+				piscine_fail(F("ft_advanced_sort_string_tab(%s, %s) — element %d", desc, k % 2 ? "by_length" : "reverse_ascii", i), Q(a[i]), Q(b[i]));
+	}
+}
+
+@@EXERCISE ft_reduce
+type: function
+allowed:
+proto: int ft_reduce(int *tab, int length, int init, int (*f)(int, int));
+
+@@SUBJECT
+## ft_reduce
+
+### Instructions
+
+Write a function that combines all the elements of `tab` into a single value, from left to right:
+
+```
+acc = init
+acc = f(acc, tab[0])
+acc = f(acc, tab[1])
+...
+```
+
+Return the final `acc`.
+
+### Expected function
+
+```c
+int ft_reduce(int *tab, int length, int init, int (*f)(int, int));
+```
+
+### Usage
+
+```c
+int add(int a, int b) { return (a + b); }
+int max(int a, int b) { return (a > b ? a : b); }
+
+int t[5] = {3, 9, -2, 7, 1};
+printf("%d\n", ft_reduce(t, 5, 0, &add));
+printf("%d\n", ft_reduce(t, 5, -1000, &max));
+```
+
+```console
+18
+9
+```
+
+@@SOLUTION
+int	ft_reduce(int *tab, int length, int init, int (*f)(int, int))
+{
+	int	i;
+
+	i = 0;
+	while (i < length)
+		init = f(init, tab[i++]);
+	return (init);
+}
+
+@@TEST
+int add(int a, int b) { return a + b; }
+int sub(int a, int b) { return a - b; }
+int mx(int a, int b) { return a > b ? a : b; }
+void piscine_tests(void)
+{
+	int t[30];
+	int (*fs[])(int, int) = {&add, &sub, &mx};
+	char *names[] = {"add", "sub", "max"};
+	for (int k = 0; k < 45; k++)
+	{
+		int n = rnd(0, 30), init = rnd(-50, 50);
+		for (int i = 0; i < n; i++) t[i] = rnd(-99, 99);
+		CHECK_INT(F("ft_reduce(%s, %d, %d, %s)", show_ints(t, n), n, init, names[k % 3]), ft_reduce(t, n, init, fs[k % 3]), ref_ft_reduce(t, n, init, fs[k % 3]));
+	}
+}

@@ -1,0 +1,2080 @@
+@@POOL exam
+
+@@EXERCISE strend
+type: function
+allowed:
+proto: bool strend(const char *s, const char *t);
+
+@@SUBJECT
+## strend
+
+### Instructions
+
+Write a function that returns `true` if the string `t` appears at the **end** of the string `s`, and `false` otherwise.
+
+An empty `t` is at the end of every string.
+
+### Expected function
+
+```c
+bool strend(const char *s, const char *t);
+```
+
+### Usage
+
+```c
+printf("%d\n", strend("main.c", ".c"));
+printf("%d\n", strend("main.c", ".h"));
+printf("%d\n", strend("c", "abc"));
+printf("%d\n", strend("abc", ""));
+```
+
+```console
+1
+0
+0
+1
+```
+
+> **Modern C (C23):** `bool`, `true` and `false` are now real keywords. Before C23 you needed `#include <stdbool.h>`; older code (and the book) used `int` with `0` and `1`. A function that answers yes or no should return `bool`: it says what it means.
+
+@@SOLUTION
+bool	strend(const char *s, const char *t)
+{
+	const char	*ps;
+	const char	*pt;
+
+	ps = s;
+	pt = t;
+	while (*ps)
+		ps++;
+	while (*pt)
+		pt++;
+	while (pt > t)
+	{
+		if (ps == s || *--ps != *--pt)
+			return (false);
+	}
+	return (true);
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	char s[12], t[12];
+	rnd_str(s, rnd(0, 8), "ab");
+	if (k % 2 && s[0])
+		strcpy(t, s + rnd(0, (int)strlen(s)));
+	else
+		rnd_str(t, rnd(0, 3), "ab");
+	CHECK_INT(F("strend(%s, %s)", Q(s), Q(t)), strend(s, t), ref_strend(s, t));
+}
+
+@@EXERCISE squeeze
+type: function
+allowed:
+proto: void squeeze(char *s, const char *set);
+
+@@SUBJECT
+## squeeze
+
+### Instructions
+
+Write a function that removes **in place** from the string `s` every character that appears in the string `set`.
+
+The remaining characters keep their order, and `s` stays a valid string.
+
+### Expected function
+
+```c
+void squeeze(char *s, const char *set);
+```
+
+### Usage
+
+```c
+char s[] = "hello, world";
+
+squeeze(s, "lo");
+printf("%s\n", s);
+```
+
+```console
+he, wrd
+```
+
+> Hint: two indexes on the same string: one to **read**, one to **write**. The writer never passes the reader, so nothing is lost.
+
+@@SOLUTION
+static bool	in_set(char c, const char *set)
+{
+	while (*set)
+		if (*set++ == c)
+			return (true);
+	return (false);
+}
+
+void	squeeze(char *s, const char *set)
+{
+	int	r;
+	int	w;
+
+	r = 0;
+	w = 0;
+	while (s[r])
+	{
+		if (!in_set(s[r], set))
+			s[w++] = s[r];
+		r++;
+	}
+	s[w] = '\0';
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	char a[20], b[20], set[6], shown[20];
+	rnd_str(a, rnd(0, 15), "abcd ,");
+	rnd_str(set, rnd(0, 4), "abcd ,");
+	strcpy(b, a);
+	strcpy(shown, a);
+	squeeze(a, set);
+	ref_squeeze(b, set);
+	CHECK_STR(F("squeeze(%s, %s)", Q(shown), Q(set)), a, b);
+}
+
+@@EXERCISE str_any
+type: function
+allowed:
+proto: int str_any(const char *s, const char *set);
+
+@@SUBJECT
+## str_any
+
+### Instructions
+
+Write a function that returns the **index** of the first character of `s` that is **any** of the characters of `set`, or `-1` if `s` contains none of them.
+
+### Expected function
+
+```c
+int str_any(const char *s, const char *set);
+```
+
+### Usage
+
+```c
+printf("%d\n", str_any("hello, world", ",;"));
+printf("%d\n", str_any("hello", "xyz"));
+printf("%d\n", str_any("hello", "ol"));
+```
+
+```console
+5
+-1
+2
+```
+
+> The standard library has the same idea: `strpbrk` returns a **pointer** to that character (or `NULL`), and `strcspn` returns how many characters are **not** in `set`.
+
+@@SOLUTION
+int	str_any(const char *s, const char *set)
+{
+	for (int i = 0; s[i]; i++)
+		for (int j = 0; set[j]; j++)
+			if (s[i] == set[j])
+				return (i);
+	return (-1);
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	char s[20], set[6];
+	rnd_str(s, rnd(0, 12), "abcdef");
+	rnd_str(set, rnd(0, 3), "abcdefxyz");
+	CHECK_INT(F("str_any(%s, %s)", Q(s), Q(set)), str_any(s, set), ref_str_any(s, set));
+}
+
+@@EXERCISE strrindex
+type: function
+allowed:
+proto: int strrindex(const char *s, const char *t);
+
+@@SUBJECT
+## strrindex
+
+### Instructions
+
+Write a function that returns the position of the **rightmost** occurrence of the string `t` in the string `s`, or `-1` if `t` does not appear in `s`.
+
+If `t` is empty, return the length of `s`.
+
+### Expected function
+
+```c
+int strrindex(const char *s, const char *t);
+```
+
+### Usage
+
+```c
+printf("%d\n", strrindex("abcabcabc", "abc"));
+printf("%d\n", strrindex("aaaa", "aa"));
+printf("%d\n", strrindex("hello", "xyz"));
+printf("%d\n", strrindex("hello", ""));
+```
+
+```console
+6
+2
+-1
+5
+```
+
+@@SOLUTION
+int	strrindex(const char *s, const char *t)
+{
+	int	ls;
+	int	lt;
+	int	j;
+
+	ls = 0;
+	while (s[ls])
+		ls++;
+	lt = 0;
+	while (t[lt])
+		lt++;
+	for (int i = ls - lt; i >= 0; i--)
+	{
+		j = 0;
+		while (j < lt && s[i + j] == t[j])
+			j++;
+		if (j == lt)
+			return (i);
+	}
+	return (-1);
+}
+
+@@TEST
+for (int k = 0; k < 400; k++)
+{
+	char s[20], t[8];
+	rnd_str(s, rnd(0, 14), "ab");
+	rnd_str(t, rnd(0, 4), "ab");
+	CHECK_INT(F("strrindex(%s, %s)", Q(s), Q(t)), strrindex(s, t), ref_strrindex(s, t));
+}
+
+@@EXERCISE getbits
+type: function
+allowed:
+proto: uint32_t getbits(uint32_t x, int p, int n);
+
+@@SUBJECT
+## getbits
+
+### Instructions
+
+Write a function that returns the **`n` bits** of `x` that **end at position `p`** (bits `p`, `p-1`, ..., `p-n+1`), moved to the right of the result.
+
+Bit `0` is the rightmost (least significant) bit. You can assume that `1 <= n <= 32` and `n - 1 <= p <= 31`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t getbits(uint32_t x, int p, int n);
+```
+
+### Usage
+
+```c
+//            bit:   7654 3210
+// 0xB6 = 182 =      1011 0110
+printf("%u\n", getbits(0xB6, 4, 3));   // bits 4,3,2 = 101
+printf("%u\n", getbits(0xB6, 7, 4));   // bits 7..4  = 1011
+printf("%u\n", getbits(0xFFFFFFFF, 31, 32));
+```
+
+```console
+5
+11
+4294967295
+```
+
+> **Careful, undefined behavior:** shifting a 32-bit value by **32 or more** (`1u << 32`) is undefined in C. On x86 it often gives `1` instead of `0`! Your mask for `n = 32` needs care.
+>
+> **Modern C:** use the fixed-size types of `<stdint.h>` (`uint8_t`, `uint32_t`, `uint64_t`...) for bits. `unsigned int` is only "at least 16 bits", and bit operations on **signed** numbers can be undefined.
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	getbits(uint32_t x, int p, int n)
+{
+	uint32_t	mask;
+
+	if (n == 32)
+		mask = UINT32_MAX;
+	else
+		mask = ((uint32_t)1 << n) - 1;
+	return ((x >> (p + 1 - n)) & mask);
+}
+
+@@TEST
+CHECK_UINT("getbits(0xFFFFFFFF, 31, 32)", getbits(0xFFFFFFFF, 31, 32), ref_getbits(0xFFFFFFFF, 31, 32));
+CHECK_UINT("getbits(0x80000000, 31, 1)", getbits(0x80000000, 31, 1), ref_getbits(0x80000000, 31, 1));
+for (int k = 0; k < 500; k++)
+{
+	uint32_t x = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	int n = rnd(1, 32), p = rnd(n - 1, 31);
+	CHECK_UINT(F("getbits(0x%08X, %d, %d)", x, p, n), getbits(x, p, n), ref_getbits(x, p, n));
+}
+
+@@EXERCISE setbits
+type: function
+allowed:
+proto: uint32_t setbits(uint32_t x, int p, int n, uint32_t y);
+
+@@SUBJECT
+## setbits
+
+### Instructions
+
+Write a function that returns `x` where the **`n` bits that end at position `p`** (bits `p` to `p-n+1`) are replaced by the **`n` rightmost bits of `y`**. The other bits of `x` do not change.
+
+You can assume that `1 <= n <= 32` and `n - 1 <= p <= 31`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t setbits(uint32_t x, int p, int n, uint32_t y);
+```
+
+### Usage
+
+```c
+// x = 1111 0000, y = ...0101 : put 101 in bits 4,3,2 of x
+printf("0x%X\n", setbits(0xF0, 4, 3, 0x5));
+printf("0x%X\n", setbits(0, 31, 4, 0xF));
+printf("0x%X\n", setbits(0x12345678, 31, 32, 0xCAFE));
+```
+
+```console
+0xF4
+0xF0000000
+0xCAFE
+```
+
+> Recipe: build a **mask** of `n` ones at the right place, **clear** those bits in `x` with `& ~mask`, then **put** the bits of `y` with `|`.
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	setbits(uint32_t x, int p, int n, uint32_t y)
+{
+	uint32_t	mask;
+	int			shift;
+
+	shift = p + 1 - n;
+	if (n == 32)
+		mask = UINT32_MAX;
+	else
+		mask = ((uint32_t)1 << n) - 1;
+	return ((x & ~(mask << shift)) | ((y & mask) << shift));
+}
+
+@@TEST
+CHECK_UINT("setbits(0x12345678, 31, 32, 0xCAFE)", setbits(0x12345678, 31, 32, 0xCAFE), ref_setbits(0x12345678, 31, 32, 0xCAFE));
+for (int k = 0; k < 500; k++)
+{
+	uint32_t x = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	uint32_t y = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	int n = rnd(1, 32), p = rnd(n - 1, 31);
+	CHECK_UINT(F("setbits(0x%08X, %d, %d, 0x%08X)", x, p, n, y), setbits(x, p, n, y), ref_setbits(x, p, n, y));
+}
+
+@@EXERCISE invert_bits
+type: function
+allowed:
+proto: uint32_t invert_bits(uint32_t x, int p, int n);
+
+@@SUBJECT
+## invert_bits
+
+### Instructions
+
+Write a function that returns `x` with the **`n` bits that end at position `p`** inverted (each `1` becomes `0` and each `0` becomes `1`). The other bits do not change.
+
+You can assume that `1 <= n <= 32` and `n - 1 <= p <= 31`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t invert_bits(uint32_t x, int p, int n);
+```
+
+### Usage
+
+```c
+printf("0x%X\n", invert_bits(0xF0, 5, 4));   // 1111 0000 -> 1100 1100
+printf("0x%X\n", invert_bits(0, 31, 32));
+```
+
+```console
+0xCC
+0xFFFFFFFF
+```
+
+> Hint: which operator inverts a bit when the mask has a `1`, and leaves it when the mask has a `0`?
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	invert_bits(uint32_t x, int p, int n)
+{
+	uint32_t	mask;
+
+	if (n == 32)
+		mask = UINT32_MAX;
+	else
+		mask = ((uint32_t)1 << n) - 1;
+	return (x ^ (mask << (p + 1 - n)));
+}
+
+@@TEST
+for (int k = 0; k < 500; k++)
+{
+	uint32_t x = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	int n = rnd(1, 32), p = rnd(n - 1, 31);
+	CHECK_UINT(F("invert_bits(0x%08X, %d, %d)", x, p, n), invert_bits(x, p, n), ref_invert_bits(x, p, n));
+}
+
+@@EXERCISE rightrot
+type: function
+allowed:
+proto: uint32_t rightrot(uint32_t x, unsigned int n);
+
+@@SUBJECT
+## rightrot
+
+### Instructions
+
+Write a function that returns `x` **rotated to the right** by `n` positions: the bits that leave on the right come back on the left.
+
+`n` can be any value (rotating by 32 gives `x` again).
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t rightrot(uint32_t x, unsigned int n);
+```
+
+### Usage
+
+```c
+printf("0x%08X\n", rightrot(0x12345678, 8));
+printf("0x%08X\n", rightrot(0x00000001, 1));
+printf("0x%08X\n", rightrot(0xDEADBEEF, 32));
+printf("0x%08X\n", rightrot(0xDEADBEEF, 36));
+```
+
+```console
+0x78123456
+0x80000000
+0xDEADBEEF
+0xFDEADBEE
+```
+
+> A rotation is two shifts joined with `|`. But `x << 32` is **undefined behavior**: think about what happens when `n % 32 == 0`.
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	rightrot(uint32_t x, unsigned int n)
+{
+	n %= 32;
+	if (n == 0)
+		return (x);
+	return ((x >> n) | (x << (32 - n)));
+}
+
+@@TEST
+unsigned fixed[] = {0, 1, 31, 32, 33, 64, 100, 4294967295u};
+for (int i = 0; i < 8; i++)
+	CHECK_UINT(F("rightrot(0xDEADBEEF, %u)", fixed[i]), rightrot(0xDEADBEEF, fixed[i]), ref_rightrot(0xDEADBEEF, fixed[i]));
+for (int k = 0; k < 400; k++)
+{
+	uint32_t x = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	unsigned n = (unsigned)rnd(0, 200);
+	CHECK_UINT(F("rightrot(0x%08X, %u)", x, n), rightrot(x, n), ref_rightrot(x, n));
+}
+
+@@EXERCISE bit_width
+type: function
+allowed:
+proto: unsigned int bit_width(uint32_t x);
+
+@@SUBJECT
+## bit_width
+
+### Instructions
+
+Write a function that returns the **number of bits needed** to write `x` in binary, without leading zeros. `bit_width(0)` is `0`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+unsigned int bit_width(uint32_t x);
+```
+
+### Usage
+
+```c
+printf("%u\n", bit_width(0));
+printf("%u\n", bit_width(1));
+printf("%u\n", bit_width(5));      // 101
+printf("%u\n", bit_width(256));    // 1 0000 0000
+printf("%u\n", bit_width(0xFFFFFFFF));
+```
+
+```console
+0
+1
+3
+9
+32
+```
+
+> **Modern C (C23):** the new header `<stdbit.h>` has this function: `stdc_bit_width`, and its friends `stdc_count_ones`, `stdc_leading_zeros`, `stdc_has_single_bit`, `stdc_bit_ceil`... For 50 years programmers wrote them by hand (like you now). Here you may not use them.
+
+@@SOLUTION
+#include <stdint.h>
+
+unsigned int	bit_width(uint32_t x)
+{
+	unsigned int	n;
+
+	n = 0;
+	while (x)
+	{
+		n++;
+		x >>= 1;
+	}
+	return (n);
+}
+
+@@TEST
+CHECK_UINT("bit_width(0)", bit_width(0), 0);
+CHECK_UINT("bit_width(0xFFFFFFFF)", bit_width(0xFFFFFFFF), 32);
+for (int k = 0; k < 300; k++)
+{
+	uint32_t x = (((uint32_t)rand() << 16) ^ (uint32_t)rand()) >> rnd(0, 31);
+	CHECK_UINT(F("bit_width(%u)", x), bit_width(x), ref_bit_width(x));
+}
+
+@@EXERCISE bit_ceil
+type: function
+allowed:
+proto: uint32_t bit_ceil(uint32_t x);
+
+@@SUBJECT
+## bit_ceil
+
+### Instructions
+
+Write a function that returns the **smallest power of two** that is **greater than or equal to** `x`.
+
+- `bit_ceil(0)` and `bit_ceil(1)` are `1`.
+- If the result does not fit in a `uint32_t` (when `x` is greater than `2147483648`), return `0`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t bit_ceil(uint32_t x);
+```
+
+### Usage
+
+```c
+printf("%u\n", bit_ceil(0));
+printf("%u\n", bit_ceil(5));
+printf("%u\n", bit_ceil(64));
+printf("%u\n", bit_ceil(65));
+printf("%u\n", bit_ceil(3000000000u));
+```
+
+```console
+1
+8
+64
+128
+0
+```
+
+> Where is this used? Dynamic arrays and hash tables often round their capacity up to a power of two. C23 has it as `stdc_bit_ceil` in `<stdbit.h>`.
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	bit_ceil(uint32_t x)
+{
+	uint32_t	p;
+
+	if (x > 0x80000000u)
+		return (0);
+	p = 1;
+	while (p < x)
+		p <<= 1;
+	return (p);
+}
+
+@@TEST
+uint32_t fixed[] = {0, 1, 2, 3, 0x7FFFFFFF, 0x80000000u, 0x80000001u, 0xFFFFFFFFu};
+for (int i = 0; i < 8; i++)
+	CHECK_UINT(F("bit_ceil(%u)", fixed[i]), bit_ceil(fixed[i]), ref_bit_ceil(fixed[i]));
+for (int k = 0; k < 300; k++)
+{
+	uint32_t x = (((uint32_t)rand() << 16) ^ (uint32_t)rand()) >> rnd(0, 31);
+	CHECK_UINT(F("bit_ceil(%u)", x), bit_ceil(x), ref_bit_ceil(x));
+}
+
+@@EXERCISE bswap32
+type: function
+allowed:
+proto: uint32_t bswap32(uint32_t x);
+
+@@SUBJECT
+## bswap32
+
+### Instructions
+
+Write a function that returns `x` with its **4 bytes in the opposite order**.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint32_t bswap32(uint32_t x);
+```
+
+### Usage
+
+```c
+printf("0x%08X\n", bswap32(0x12345678));
+printf("0x%08X\n", bswap32(0x000000FF));
+```
+
+```console
+0x78563412
+0xFF000000
+```
+
+> **Why?** Machines do not agree on the order of the bytes of a number in memory: x86 and ARM are **little-endian** (smallest byte first) but network protocols and many file formats are **big-endian**. To read a number from a file or a socket, you sometimes need to swap its bytes.
+
+@@SOLUTION
+#include <stdint.h>
+
+uint32_t	bswap32(uint32_t x)
+{
+	return (((x & 0x000000FFu) << 24) | ((x & 0x0000FF00u) << 8)
+		| ((x & 0x00FF0000u) >> 8) | ((x & 0xFF000000u) >> 24));
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	uint32_t x = ((uint32_t)rand() << 16) ^ (uint32_t)rand();
+	CHECK_UINT(F("bswap32(0x%08X)", x), bswap32(x), ref_bswap32(x));
+}
+
+@@EXERCISE rgb565
+type: function
+allowed:
+proto: uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b);
+
+@@SUBJECT
+## rgb565
+
+### Instructions
+
+Small screens often store a color in **16 bits** with the **RGB565** format:
+
+```text
+bit:  15 ........ 11 | 10 ............ 5 | 4 ......... 0
+      red (5 bits)   |  green (6 bits)    | blue (5 bits)
+```
+
+Write a function that converts a color with 8 bits per channel into RGB565: keep the **5 highest** bits of red and blue and the **6 highest** bits of green.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b);
+```
+
+### Usage
+
+```c
+printf("0x%04X\n", rgb565(255, 255, 255));
+printf("0x%04X\n", rgb565(255, 0, 0));
+printf("0x%04X\n", rgb565(0, 255, 0));
+printf("0x%04X\n", rgb565(18, 52, 86));
+```
+
+```console
+0xFFFF
+0xF800
+0x07E0
+0x11AA
+```
+
+@@SOLUTION
+#include <stdint.h>
+
+uint16_t	rgb565(uint8_t r, uint8_t g, uint8_t b)
+{
+	return ((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
+}
+
+@@TEST
+for (int k = 0; k < 400; k++)
+{
+	uint8_t r = rnd(0, 255), g = rnd(0, 255), b = rnd(0, 255);
+	CHECK_UINT(F("rgb565(%u, %u, %u)", r, g, b), rgb565(r, g, b), ref_rgb565(r, g, b));
+}
+
+@@EXERCISE float_bits
+type: function
+allowed: memcpy
+proto: void float_bits(float f, uint32_t *sign, uint32_t *exponent, uint32_t *mantissa);
+
+@@SUBJECT
+## float_bits
+
+### Instructions
+
+A `float` is stored in 32 bits with the **IEEE 754** format:
+
+```text
+bit:  31  | 30 ...... 23 | 22 .................. 0
+      sign| exponent (8) |     mantissa (23)
+```
+
+Write a function that stores in `*sign`, `*exponent` and `*mantissa` the **raw** values of these 3 fields of `f` (no correction: the exponent is between `0` and `255`).
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+void float_bits(float f, uint32_t *sign, uint32_t *exponent, uint32_t *mantissa);
+```
+
+### Usage
+
+```c
+uint32_t s, e, m;
+
+float_bits(1.0f, &s, &e, &m);
+printf("%u %u 0x%06X\n", s, e, m);
+float_bits(-0.375f, &s, &e, &m);
+printf("%u %u 0x%06X\n", s, e, m);
+```
+
+```console
+0 127 0x000000
+1 125 0x400000
+```
+
+> **Do not write `*(uint32_t *)&f`!** Reading an object through a pointer to another type breaks the **strict aliasing** rule: it is undefined behavior, and optimizing compilers really break such code. The correct ways are `memcpy(&u, &f, sizeof u)` (compilers turn it into one instruction) or a `union`.
+
+@@SOLUTION
+#include <stdint.h>
+#include <string.h>
+
+void	float_bits(float f, uint32_t *sign, uint32_t *exponent, uint32_t *mantissa)
+{
+	uint32_t	u;
+
+	memcpy(&u, &f, sizeof(u));
+	*sign = u >> 31;
+	*exponent = (u >> 23) & 0xFF;
+	*mantissa = u & 0x7FFFFF;
+}
+
+@@TEST
+float fixed[] = {0.0f, -0.0f, 1.0f, -0.375f, 3.14159f, 1e-40f, 1e38f, 1.0f / 0.0f, -1.0f / 0.0f};
+for (int k = 0; k < 300; k++)
+{
+	float f = k < 9 ? fixed[k] : (float)(rand() - RAND_MAX / 2) / (float)rnd(1, 100000);
+	uint32_t s = 7, e = 7, m = 7, rs, re, rm;
+	float_bits(f, &s, &e, &m);
+	ref_float_bits(f, &rs, &re, &rm);
+	CHECK_UINT(F("float_bits(%g): sign", f), s, rs);
+	CHECK_UINT(F("float_bits(%g): exponent", f), e, re);
+	CHECK_UINT(F("float_bits(%g): mantissa", f), m, rm);
+}
+
+@@EXERCISE htoi
+type: function
+allowed:
+proto: bool htoi(const char *s, uint32_t *out);
+
+@@SUBJECT
+## htoi
+
+### Instructions
+
+Write a function that converts a string of **hexadecimal** digits into a number.
+
+- The string can start with `0x` or `0X`.
+- Then it must contain **at least one** hex digit (`0-9`, `a-f`, `A-F`), and **nothing else** (no spaces, no sign).
+- The value must fit in a `uint32_t`. Leading zeros are allowed.
+
+If the string is valid, store the value in `*out` and return `true`. Otherwise return `false` and **do not modify** `*out`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+bool htoi(const char *s, uint32_t *out);
+```
+
+### Usage
+
+```c
+uint32_t v = 0;
+
+printf("%d ", htoi("0x1F", &v));
+printf("%u\n", v);
+printf("%d ", htoi("ff", &v));
+printf("%u\n", v);
+printf("%d ", htoi("0x", &v));
+printf("%u\n", v);
+printf("%d ", htoi("100000000", &v));
+printf("%u\n", v);
+```
+
+```console
+1 31
+1 255
+0 255
+0 255
+```
+
+> **Modern C:** returning the result through a pointer and the **success** as the return value is the clean way to report errors. The old `atoi` cannot: `atoi("0")` and `atoi("hello")` both return `0`.
+
+@@SOLUTION
+#include <stdint.h>
+
+static int	hex_value(char c)
+{
+	if (c >= '0' && c <= '9')
+		return (c - '0');
+	if (c >= 'a' && c <= 'f')
+		return (c - 'a' + 10);
+	if (c >= 'A' && c <= 'F')
+		return (c - 'A' + 10);
+	return (-1);
+}
+
+bool	htoi(const char *s, uint32_t *out)
+{
+	uint32_t	v;
+	int			d;
+
+	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+		s += 2;
+	if (*s == '\0')
+		return (false);
+	v = 0;
+	while (*s)
+	{
+		d = hex_value(*s++);
+		if (d < 0 || v > (UINT32_MAX - (uint32_t)d) / 16)
+			return (false);
+		v = v * 16 + (uint32_t)d;
+	}
+	*out = v;
+	return (true);
+}
+
+@@TEST
+const char *fixed[] = {"0x1F", "ff", "0x", "", "0X0", "FFFFFFFF", "0xFFFFFFFF", "100000000", "000000000000ff", "0x-1", " 1", "1 ", "g", "0xg", "0x0x1", "x1", "0XaBcD"};
+for (int i = 0; i < 17; i++)
+{
+	uint32_t a = 4242, b = 4242;
+	CHECK_INT(F("htoi(%s, &v)", Q(fixed[i])), htoi(fixed[i], &a), ref_htoi(fixed[i], &b));
+	CHECK_UINT(F("htoi(%s, &v) then v", Q(fixed[i])), a, b);
+}
+for (int k = 0; k < 300; k++)
+{
+	char s[16];
+	int p = rnd(0, 2);
+	strcpy(s, p == 0 ? "" : p == 1 ? "0x" : "0X");
+	rnd_str(s + strlen(s), rnd(0, 9), k % 5 ? "0123456789abcdefABCDEF" : "0123456789abcdefgx -");
+	uint32_t a = 4242, b = 4242;
+	CHECK_INT(F("htoi(%s, &v)", Q(s)), htoi(s, &a), ref_htoi(s, &b));
+	CHECK_UINT(F("htoi(%s, &v) then v", Q(s)), a, b);
+}
+
+@@EXERCISE parse_c_int
+type: function
+allowed:
+proto: bool parse_c_int(const char *s, unsigned long long *out);
+
+@@SUBJECT
+## parse_c_int
+
+### Instructions
+
+Write a function that reads an **integer constant written like in C23 source code**, and stores its value in `*out`.
+
+| Form | Example | Base |
+|---|---|---|
+| `0` alone, or `0` followed by octal digits | `0`, `0755` | 8 |
+| a digit `1-9` followed by decimal digits | `42` | 10 |
+| `0x` or `0X` followed by hex digits | `0xFF` | 16 |
+| `0b` or `0B` followed by binary digits (**new in C23**) | `0b1010` | 2 |
+
+**Digit separators (new in C23):** a single quote `'` may appear **between two digits** to make big numbers readable: `1'000'000`, `0xFF'FF`, `0b1111'0000`. It can not be at the start or the end of the digits, right after the prefix (`0x'1`), or twice in a row.
+
+- There must be at least one digit after a prefix (`0x` alone is invalid).
+- A digit that is not valid for the base makes the string invalid (`08`, `0b102`, `0xG`).
+- No sign, no spaces, no suffix (`u`, `l`...), nothing else.
+- The value must fit in an `unsigned long long`.
+
+If the string is valid, store the value and return `true`. Otherwise return `false` and do not modify `*out`.
+
+### Expected function
+
+```c
+bool parse_c_int(const char *s, unsigned long long *out);
+```
+
+### Usage
+
+```c
+const char *tests[] = {"1'000'000", "0b1010'1010", "0x7F", "0755", "0", "08", "1''0", "0x", "'1"};
+unsigned long long v;
+
+for (int i = 0; i < 9; i++)
+{
+	v = 0;
+	bool ok = parse_c_int(tests[i], &v);
+	printf("%-12s %s %llu\n", tests[i], ok ? "ok " : "bad", v);
+}
+```
+
+```console
+1'000'000    ok  1000000
+0b1010'1010  ok  170
+0x7F         ok  127
+0755         ok  493
+0            ok  0
+08           bad 0
+1''0         bad 0
+0x           bad 0
+'1           bad 0
+```
+
+@@SOLUTION
+static int	digit(char c, int base)
+{
+	int	d;
+
+	if (c >= '0' && c <= '9')
+		d = c - '0';
+	else if (c >= 'a' && c <= 'f')
+		d = c - 'a' + 10;
+	else if (c >= 'A' && c <= 'F')
+		d = c - 'A' + 10;
+	else
+		return (-1);
+	return (d < base ? d : -1);
+}
+
+bool	parse_c_int(const char *s, unsigned long long *out)
+{
+	unsigned long long	v;
+	int					base;
+	int					d;
+
+	base = 10;
+	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+	{
+		base = 16;
+		s += 2;
+	}
+	else if (s[0] == '0' && (s[1] == 'b' || s[1] == 'B'))
+	{
+		base = 2;
+		s += 2;
+	}
+	else if (s[0] == '0')
+		base = 8;
+	if (*s == '\0' || *s == '\'')
+		return (false);
+	v = 0;
+	for (int i = 0; s[i]; i++)
+	{
+		if (s[i] == '\'')
+		{
+			if (digit(s[i + 1], base) < 0)
+				return (false);
+			continue ;
+		}
+		d = digit(s[i], base);
+		if (d < 0 || v > (~0ULL - (unsigned)d) / (unsigned)base)
+			return (false);
+		v = v * base + d;
+	}
+	*out = v;
+	return (true);
+}
+
+@@TEST
+const char *fixed[] = {"1'000'000", "0b1010'1010", "0x7F", "0755", "0", "08", "1''0", "0x", "'1", "1'",
+	"0'7", "0x'1", "0b", "0b2", "0B11", "0XfF'Ff", "18446744073709551615", "18446744073709551616",
+	"0xFFFFFFFFFFFFFFFF", "0x10000000000000000", "0b'1", "00", "007", "1'2'3", "-1", "+1", " 1", "1u", "", "0x1'", "1a"};
+int nf = sizeof(fixed) / sizeof(*fixed);
+for (int i = 0; i < nf; i++)
+{
+	unsigned long long a = 4242, b = 4242;
+	CHECK_INT(F("parse_c_int(%s, &v)", Q(fixed[i])), parse_c_int(fixed[i], &a), ref_parse_c_int(fixed[i], &b));
+	CHECK_UINT(F("parse_c_int(%s, &v) then v", Q(fixed[i])), a, b);
+}
+const char *pre[] = {"", "0", "0x", "0b", "1", "9"};
+for (int k = 0; k < 400; k++)
+{
+	char s[32];
+	strcpy(s, pre[rnd(0, 5)]);
+	rnd_str(s + strlen(s), rnd(0, 10), k % 3 ? "0123456789'" : "01'abfx");
+	unsigned long long a = 4242, b = 4242;
+	CHECK_INT(F("parse_c_int(%s, &v)", Q(s)), parse_c_int(s, &a), ref_parse_c_int(s, &b));
+	CHECK_UINT(F("parse_c_int(%s, &v) then v", Q(s)), a, b);
+}
+
+@@EXERCISE itob
+type: function
+allowed:
+proto: size_t itob(int n, char *buf, size_t size, int base);
+
+@@SUBJECT
+## itob
+
+### Instructions
+
+Write a function that writes the integer `n` in base `base` (from `2` to `36`, digits `0-9` then `a-z`) into `buf`, **like `snprintf` does**:
+
+- `size` is the size of `buf`. Write **at most `size - 1` characters**, then a `'\0'`. If `size` is `0`, write nothing at all.
+- Return the length of the **complete** text, even if it did not fit (so `itob(...) >= size` means "it was cut").
+- Negative numbers start with `-`. `INT_MIN` must work.
+- If `base` is not between `2` and `36`, write an empty string (if `size > 0`) and return `0`.
+
+### Expected function
+
+```c
+#include <stddef.h>
+
+size_t itob(int n, char *buf, size_t size, int base);
+```
+
+### Usage
+
+```c
+char buf[8];
+size_t len;
+
+len = itob(255, buf, sizeof buf, 16);
+printf("%s %zu\n", buf, len);
+len = itob(-10, buf, sizeof buf, 2);
+printf("%s %zu\n", buf, len);
+len = itob(-2147483648, buf, sizeof buf, 10);
+printf("%s %zu\n", buf, len);
+```
+
+```console
+ff 2
+-1010 5
+-214748 11
+```
+
+> **Modern C:** the book's `itoa(n, s)` writes into `s` without knowing its size: if the buffer is too small, it writes **past the end** (a *buffer overflow*, the cause of countless security holes). `sprintf` has the same problem; that is why we use `snprintf(buf, size, ...)`, which never writes more than `size` bytes.
+
+@@SOLUTION
+#include <stddef.h>
+
+size_t	itob(int n, char *buf, size_t size, int base)
+{
+	char		tmp[34];
+	size_t		len;
+	unsigned	u;
+	size_t		i;
+
+	if (base < 2 || base > 36)
+	{
+		if (size > 0)
+			buf[0] = '\0';
+		return (0);
+	}
+	u = n < 0 ? 0u - (unsigned)n : (unsigned)n;
+	len = 0;
+	do
+	{
+		tmp[len++] = "0123456789abcdefghijklmnopqrstuvwxyz"[u % base];
+		u /= base;
+	} while (u);
+	if (n < 0)
+		tmp[len++] = '-';
+	if (size == 0)
+		return (len);
+	i = 0;
+	while (i < len && i < size - 1)
+	{
+		buf[i] = tmp[len - 1 - i];
+		i++;
+	}
+	buf[i] = '\0';
+	return (len);
+}
+
+@@TEST
+int fixed[] = {0, 1, -1, 255, -10, INT_MAX, INT_MIN, 36, -35};
+for (int k = 0; k < 600; k++)
+{
+	char a[40], b[40];
+	int n = k < 9 * 6 ? fixed[k % 9] : (int)((unsigned)rand() * (k % 2 ? 1u : 3u));
+	int base = k < 54 ? (int[]){2, 8, 10, 16, 36, 37}[k / 9] : rnd(0, 37);
+	size_t size = (size_t)rnd(0, 40);
+	memset(a, 'X', 40);
+	memset(b, 'X', 40);
+	size_t ga = itob(n, a, size, base), gb = ref_itob(n, b, size, base);
+	CHECK_UINT(F("itob(%d, buf, %zu, %d): return", n, size, base), ga, gb);
+	if (memcmp(a, b, 40) != 0)
+	{
+		if (memcmp(a + size, b + size, 40 - size) != 0)
+			FAIL("itob(%d, buf, %zu, %d): you wrote past buf[%zu]", n, size, base, size - 1);
+		piscine_fail(F("itob(%d, buf, %zu, %d): buf", n, size, base), Q(F("%.*s", (int)size, a)), Q(F("%.*s", (int)size, b)));
+	}
+}
+
+@@EXERCISE ft_atof
+type: function
+allowed:
+proto: double ft_atof(const char *s);
+
+@@SUBJECT
+## ft_atof
+
+### Instructions
+
+Write a function that converts the start of the string `s` into a `double`, like a simple `atof`:
+
+1. skip the leading whitespace (`' '`, `'\t'`, `'\n'`, `'\v'`, `'\f'`, `'\r'`),
+2. an optional sign `+` or `-`,
+3. digits, then optionally a `.` followed by digits,
+4. optionally an **exponent**: `e` or `E`, an optional sign, and digits. The value is multiplied by 10 to that power. If `e` is not followed by digits, it is not part of the number.
+
+Stop at the first character that does not fit. If there is no number, return `0.0`. There is no `inf`, `nan` or hexadecimal form to handle.
+
+### Expected function
+
+```c
+double ft_atof(const char *s);
+```
+
+### Usage
+
+```c
+printf("%g\n", ft_atof("  3.14159xyz"));
+printf("%g\n", ft_atof("-1.5e3"));
+printf("%g\n", ft_atof("6.02E+23"));
+printf("%g\n", ft_atof("12e"));
+printf("%g\n", ft_atof(".5"));
+printf("%g\n", ft_atof("abc"));
+```
+
+```console
+3.14159
+-1500
+6.02e+23
+12
+0.5
+0
+```
+
+> Floating-point numbers are **approximations**: never compare doubles with `==` after computations. The tests accept a tiny relative difference.
+
+@@SOLUTION
+static bool	is_digit(char c)
+{
+	return (c >= '0' && c <= '9');
+}
+
+static double	pow10i(int e)
+{
+	double	r;
+	double	b;
+	bool	neg;
+
+	neg = e < 0;
+	if (neg)
+		e = -e;
+	r = 1.0;
+	b = 10.0;
+	while (e)
+	{
+		if (e & 1)
+			r *= b;
+		b *= b;
+		e >>= 1;
+	}
+	return (neg ? 1.0 / r : r);
+}
+
+double	ft_atof(const char *s)
+{
+	double	v;
+	int		exp;
+	int		sign;
+	int		esign;
+	int		e;
+
+	while (*s == ' ' || (*s >= '\t' && *s <= '\r'))
+		s++;
+	sign = 1;
+	if (*s == '+' || *s == '-')
+		if (*s++ == '-')
+			sign = -1;
+	v = 0.0;
+	exp = 0;
+	while (is_digit(*s))
+		v = v * 10.0 + (*s++ - '0');
+	if (*s == '.')
+	{
+		s++;
+		while (is_digit(*s))
+		{
+			v = v * 10.0 + (*s++ - '0');
+			exp--;
+		}
+	}
+	if ((*s == 'e' || *s == 'E') && (is_digit(s[1])
+			|| ((s[1] == '+' || s[1] == '-') && is_digit(s[2]))))
+	{
+		s++;
+		esign = 1;
+		if (*s == '+' || *s == '-')
+			if (*s++ == '-')
+				esign = -1;
+		e = 0;
+		while (is_digit(*s))
+		{
+			if (e < 10000)
+				e = e * 10 + (*s - '0');
+			s++;
+		}
+		exp += esign * e;
+	}
+	return (sign * v * pow10i(exp));
+}
+
+@@TEST
+static void check(const char *s)
+{
+	double g = ft_atof(s), e = ref_ft_atof(s);
+	double d = g - e, m = e < 0 ? -e : e;
+	if (d < 0)
+		d = -d;
+	if (d > 1e-9 * (m > 1 ? m : 1))
+		piscine_fail(F("ft_atof(%s)", Q(s)), F("%.17g", g), F("%.17g", e));
+}
+
+void piscine_tests(void)
+{
+	const char *fixed[] = {"  3.14159xyz", "-1.5e3", "6.02E+23", "12e", ".5", "abc", "", "-", "+.e1", "\t\n -0.0", "1e-5", "1E+", "1e-", "42.", "007.25", "-.75e2x", "  +9e9"};
+	for (int i = 0; i < 17; i++)
+		check(fixed[i]);
+	for (int k = 0; k < 400; k++)
+	{
+		char s[48];
+		int p = 0;
+		if (rnd(0, 1)) s[p++] = ' ';
+		if (rnd(0, 2) == 0) s[p++] = rnd(0, 1) ? '-' : '+';
+		rnd_str(s + p, rnd(0, 8), DIGITS);
+		p = strlen(s);
+		if (rnd(0, 1)) { s[p++] = '.'; rnd_str(s + p, rnd(0, 6), DIGITS); p = strlen(s); }
+		if (rnd(0, 1)) { p += sprintf(s + p, "%c%s%d", rnd(0, 1) ? 'e' : 'E', rnd(0, 1) ? "-" : "", rnd(0, 30)); }
+		s[p] = '\0';
+		check(s);
+	}
+}
+
+@@EXERCISE checked_mul
+type: function
+allowed:
+proto: bool checked_mul(int a, int b, int *res);
+
+@@SUBJECT
+## checked_mul
+
+### Instructions
+
+Write a function that multiplies `a` by `b` **safely**:
+
+- if the exact result fits in an `int`, store it in `*res` and return `true`,
+- otherwise (overflow), return `false` and do not modify `*res`.
+
+**You must never compute an `int` multiplication that overflows**, not even to check it afterwards.
+
+### Expected function
+
+```c
+bool checked_mul(int a, int b, int *res);
+```
+
+### Usage
+
+```c
+int r = 0;
+
+printf("%d ", checked_mul(1000, 1000, &r));
+printf("%d\n", r);
+printf("%d ", checked_mul(100000, 100000, &r));
+printf("%d\n", r);
+printf("%d ", checked_mul(-1, -2147483648, &r));
+printf("%d\n", r);
+```
+
+```console
+1 1000000
+0 1000000
+0 1000000
+```
+
+> **Why so careful?** In C, overflow of a **signed** integer is **undefined behavior**: the compiler may assume it never happens, and remove your `if (a * b < 0)` check entirely. The tests run with `-fsanitize=undefined`, which catches it.
+>
+> **Modern C (C23):** the new header `<stdckdint.h>` gives `ckd_add`, `ckd_sub` and `ckd_mul`, which do exactly this. Today, write it yourself (with divisions, or with a wider type like `long long`).
+
+@@SOLUTION
+#include <limits.h>
+
+bool	checked_mul(int a, int b, int *res)
+{
+	if (a > 0 && b > 0 && a > INT_MAX / b)
+		return (false);
+	if (a > 0 && b < 0 && b < INT_MIN / a)
+		return (false);
+	if (a < 0 && b > 0 && a < INT_MIN / b)
+		return (false);
+	if (a < 0 && b < 0 && a < INT_MAX / b)
+		return (false);
+	*res = a * b;
+	return (true);
+}
+
+@@TEST
+int fixed[] = {0, 1, -1, 2, -2, 46340, 46341, -46341, 65536, INT_MAX, INT_MIN, INT_MAX / 2, INT_MIN / 2};
+for (int i = 0; i < 13; i++)
+	for (int j = 0; j < 13; j++)
+	{
+		int a = 4242, b = 4242;
+		CHECK_INT(F("checked_mul(%d, %d, &r)", fixed[i], fixed[j]), checked_mul(fixed[i], fixed[j], &a), ref_checked_mul(fixed[i], fixed[j], &b));
+		CHECK_INT(F("checked_mul(%d, %d, &r) then r", fixed[i], fixed[j]), a, b);
+	}
+for (int k = 0; k < 500; k++)
+{
+	int x = (rand() - RAND_MAX / 2) >> rnd(0, 30), y = (rand() - RAND_MAX / 2) >> rnd(0, 30);
+	int a = 4242, b = 4242;
+	CHECK_INT(F("checked_mul(%d, %d, &r)", x, y), checked_mul(x, y, &a), ref_checked_mul(x, y, &b));
+	CHECK_INT(F("checked_mul(%d, %d, &r) then r", x, y), a, b);
+}
+
+@@EXERCISE day_of_year
+type: function
+allowed:
+proto: int day_of_year(int year, int month, int day);
+proto: bool month_day(int year, int yearday, int *month, int *day);
+
+@@SUBJECT
+## day_of_year
+
+### Instructions
+
+Write two functions about dates of the Gregorian calendar.
+
+`day_of_year` returns the **number of the day in the year** (from `1` to `365`, or `366` in a leap year) for the given date. If the date does not exist, return `-1`.
+
+`month_day` does the opposite: from the year and the day of the year, it stores the month and the day in `*month` and `*day` and returns `true`. If `yearday` does not exist in that year, it returns `false` and modifies nothing.
+
+- Years start at `1`: a year below `1` is invalid. Months go from `1` to `12`.
+- A year is **leap** if it is divisible by 4, except the years divisible by 100, except the years divisible by 400 (2000 is leap, 1900 is not).
+
+### Expected function
+
+```c
+int  day_of_year(int year, int month, int day);
+bool month_day(int year, int yearday, int *month, int *day);
+```
+
+### Usage
+
+```c
+int m = 0, d = 0;
+
+printf("%d\n", day_of_year(2024, 3, 1));
+printf("%d\n", day_of_year(2023, 3, 1));
+printf("%d\n", day_of_year(2023, 2, 29));
+printf("%d ", month_day(2024, 60, &m, &d));
+printf("%d/%d\n", d, m);
+printf("%d\n", month_day(2023, 366, &m, &d));
+```
+
+```console
+61
+60
+-1
+1 29/2
+0
+```
+
+> **Modern C:** the table of the days of each month must be `static const`: `static` so it is created only once, `const` so nobody can change it by mistake (the compiler can also put it in read-only memory).
+
+@@SOLUTION
+static const int	g_days[2][13] = {
+	{0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
+	{0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
+};
+
+static int	is_leap(int y)
+{
+	return ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0);
+}
+
+int	day_of_year(int year, int month, int day)
+{
+	int	leap;
+
+	if (year < 1 || month < 1 || month > 12)
+		return (-1);
+	leap = is_leap(year);
+	if (day < 1 || day > g_days[leap][month])
+		return (-1);
+	for (int i = 1; i < month; i++)
+		day += g_days[leap][i];
+	return (day);
+}
+
+bool	month_day(int year, int yearday, int *month, int *day)
+{
+	int	leap;
+	int	i;
+
+	if (year < 1)
+		return (false);
+	leap = is_leap(year);
+	if (yearday < 1 || yearday > 365 + leap)
+		return (false);
+	i = 1;
+	while (yearday > g_days[leap][i])
+		yearday -= g_days[leap][i++];
+	*month = i;
+	*day = yearday;
+	return (true);
+}
+
+@@TEST
+int years[] = {2024, 2023, 2000, 1900, 1, 0, -5, 2100, 2400};
+for (int k = 0; k < 600; k++)
+{
+	int y = k < 200 ? years[k % 9] : rnd(-2, 3000), m = rnd(-1, 13), d = rnd(-1, 32), yd = rnd(-1, 368);
+	CHECK_INT(F("day_of_year(%d, %d, %d)", y, m, d), day_of_year(y, m, d), ref_day_of_year(y, m, d));
+	int a = 99, b = 99, c = 99, e = 99;
+	CHECK_INT(F("month_day(%d, %d, &m, &d)", y, yd), month_day(y, yd, &a, &b), ref_month_day(y, yd, &c, &e));
+	CHECK_INT(F("month_day(%d, %d, &m, &d) then m", y, yd), a, c);
+	CHECK_INT(F("month_day(%d, %d, &m, &d) then d", y, yd), b, e);
+}
+
+@@EXERCISE escape
+type: function
+allowed:
+proto: size_t escape(char *dst, const char *src);
+
+@@SUBJECT
+## escape
+
+### Instructions
+
+Write a function that copies `src` into `dst`, writing special characters as **C escape sequences**, so that the result can be pasted between double quotes in C source code:
+
+| Character | Written as |
+|---|---|
+| newline | `\n` |
+| tab | `\t` |
+| backslash `\` | `\\` |
+| double quote `"` | `\"` |
+| any other byte from `1` to `31`, and `127` | `\` followed by **exactly 3 octal digits** (`\033` for ESC) |
+
+All the other bytes are copied unchanged. `dst` is always big enough. End `dst` with `'\0'` and return the number of characters written (without the `'\0'`).
+
+### Expected function
+
+```c
+#include <stddef.h>
+
+size_t escape(char *dst, const char *src);
+```
+
+### Usage
+
+```c
+char out[100];
+
+escape(out, "say \"hi\"\n\tbye\\");
+printf("%s\n", out);
+escape(out, "\033[1mbold");
+printf("%s\n", out);
+```
+
+```console
+say \"hi\"\n\tbye\\
+\033[1mbold
+```
+
+> **Why not `\x1b`?** A hex escape takes **all** the hex digits that follow: `"\x1bad"` is **one** character `\x1bad`, not `\x1b` + `"ad"`. Octal escapes stop after 3 digits, so `\033` is always safe.
+
+@@SOLUTION
+#include <stddef.h>
+
+size_t	escape(char *dst, const char *src)
+{
+	size_t			n;
+	unsigned char	c;
+
+	n = 0;
+	while (*src)
+	{
+		c = (unsigned char)*src++;
+		if (c == '\n' || c == '\t' || c == '\\' || c == '"')
+		{
+			dst[n++] = '\\';
+			dst[n++] = c == '\n' ? 'n' : c == '\t' ? 't' : c;
+		}
+		else if (c < 32 || c == 127)
+		{
+			dst[n++] = '\\';
+			dst[n++] = '0' + (c >> 6);
+			dst[n++] = '0' + ((c >> 3) & 7);
+			dst[n++] = '0' + (c & 7);
+		}
+		else
+			dst[n++] = c;
+	}
+	dst[n] = '\0';
+	return (n);
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	char s[24], a[100], b[100];
+	int n = rnd(0, 20);
+	for (int i = 0; i < n; i++)
+	{
+		int t = rnd(0, 5);
+		s[i] = t == 0 ? (char)rnd(1, 31) : t == 1 ? "\n\t\\\"\x7f"[rnd(0, 4)] : (char)rnd(32, 126);
+	}
+	s[n] = '\0';
+	size_t ga = escape(a, s), gb = ref_escape(b, s);
+	char shown[100];
+	ref_escape(shown, s);
+	CHECK_STR(F("escape(dst, \"%s\")", shown), a, b);
+	CHECK_UINT(F("escape(dst, \"%s\"): return", shown), ga, gb);
+}
+
+@@EXERCISE expand
+type: function
+allowed: malloc
+proto: char *expand(const char *s);
+
+@@SUBJECT
+## expand
+
+### Instructions
+
+Write a function that returns a **new string** (allocated with `malloc`) where the **ranges** of `s` are expanded:
+
+- A range is `X-Y` where `X` and `Y` are both lowercase letters, both uppercase letters, or both digits, and `X <= Y`. It becomes all the characters from `X` to `Y`: `a-e` becomes `abcde`.
+- Ranges can follow each other: `a-c-f` is `abcdef`, and `a-c0-3` is `abc0123`.
+- A `-` that is not inside a valid range is copied as it is (at the start, at the end, `z-a`, `a-Z`...).
+
+### Expected function
+
+```c
+char *expand(const char *s);
+```
+
+### Usage
+
+```c
+const char *tests[] = {"a-z", "a-c-f", "0-9A-F", "-a-c-", "z-a", "a-Z", "x-x"};
+
+for (int i = 0; i < 7; i++)
+{
+	char *r = expand(tests[i]);
+	printf("%-7s -> %s\n", tests[i], r);
+	free(r);
+}
+```
+
+```console
+a-z     -> abcdefghijklmnopqrstuvwxyz
+a-c-f   -> abcdef
+0-9A-F  -> 0123456789ABCDEF
+-a-c-   -> -abc-
+z-a     -> z-a
+a-Z     -> a-Z
+x-x     -> x
+```
+
+> Hint: compute the length first (a first pass that only counts), allocate exactly, then write (a second pass).
+
+@@SOLUTION
+#include <stdlib.h>
+
+static int	kind(char c)
+{
+	if (c >= 'a' && c <= 'z')
+		return (1);
+	if (c >= 'A' && c <= 'Z')
+		return (2);
+	if (c >= '0' && c <= '9')
+		return (3);
+	return (0);
+}
+
+static size_t	run(const char *s, char *out)
+{
+	size_t	n;
+	size_t	i;
+
+	n = 0;
+	i = 0;
+	while (s[i])
+	{
+		if (out)
+			out[n] = s[i];
+		n++;
+		while (s[i + 1] == '-' && kind(s[i]) && kind(s[i]) == kind(s[i + 2])
+			&& s[i] <= s[i + 2])
+		{
+			for (char c = s[i] + 1; c <= s[i + 2]; c++)
+			{
+				if (out)
+					out[n] = c;
+				n++;
+			}
+			i += 2;
+		}
+		i++;
+	}
+	if (out)
+		out[n] = '\0';
+	return (n);
+}
+
+char	*expand(const char *s)
+{
+	char	*out;
+
+	out = malloc(run(s, nullptr) + 1);
+	if (out)
+		run(s, out);
+	return (out);
+}
+
+@@TEST
+const char *fixed[] = {"a-z", "a-c-f", "0-9A-F", "-a-c-", "z-a", "a-Z", "x-x", "", "-", "--", "a--b", "a-", "-z", "a-b-a", "0-9-", "A-C-E-G"};
+for (int i = 0; i < 16; i++)
+{
+	char *a = expand(fixed[i]), *b = ref_expand(fixed[i]);
+	CHECK_STR(F("expand(%s)", Q(fixed[i])), a, b);
+	free(a); free(b);
+}
+for (int k = 0; k < 300; k++)
+{
+	char s[16];
+	rnd_str(s, rnd(0, 10), "aceAZ09-");
+	char *a = expand(s), *b = ref_expand(s);
+	CHECK_STR(F("expand(%s)", Q(s)), a, b);
+	free(a); free(b);
+}
+
+@@EXERCISE utf8_encode
+type: function
+allowed:
+proto: int utf8_encode(uint32_t cp, char *out);
+
+@@SUBJECT
+## utf8_encode
+
+### Instructions
+
+**UTF-8** is the encoding of almost all text today: every Unicode character (a *code point*, from `0` to `0x10FFFF`) is stored in **1 to 4 bytes**:
+
+| Code point | Bytes |
+|---|---|
+| `0` to `0x7F` | `0xxxxxxx` |
+| `0x80` to `0x7FF` | `110xxxxx 10xxxxxx` |
+| `0x800` to `0xFFFF` | `1110xxxx 10xxxxxx 10xxxxxx` |
+| `0x10000` to `0x10FFFF` | `11110xxx 10xxxxxx 10xxxxxx 10xxxxxx` |
+
+The `x` are the bits of the code point, highest bits first.
+
+Write a function that writes the UTF-8 bytes of `cp` into `out` (no `'\0'`) and returns the number of bytes written. If `cp` is greater than `0x10FFFF`, or is a **surrogate** (`0xD800` to `0xDFFF`, reserved by UTF-16), write nothing and return `0`.
+
+### Expected function
+
+```c
+#include <stdint.h>
+
+int utf8_encode(uint32_t cp, char *out);
+```
+
+### Usage
+
+```c
+char buf[5];
+int n;
+
+n = utf8_encode(0x0645, buf);   // the Arabic letter meem
+buf[n] = '\0';
+printf("%d %s\n", n, buf);
+n = utf8_encode(0x1F600, buf);  // an emoji
+buf[n] = '\0';
+printf("%d %s\n", n, buf);
+printf("%d\n", utf8_encode(0xD800, buf));
+```
+
+```console
+2 م
+4 😀
+0
+```
+
+> **The book vs today:** in 1988, `char` meant "a character" and text was ASCII. Today a `char` is a **byte**, and one character of Arabic text is 2 bytes in UTF-8: `strlen("مرحبا")` is `10`, not `5`.
+
+@@SOLUTION
+#include <stdint.h>
+
+int	utf8_encode(uint32_t cp, char *out)
+{
+	if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF))
+		return (0);
+	if (cp < 0x80)
+	{
+		out[0] = (char)cp;
+		return (1);
+	}
+	if (cp < 0x800)
+	{
+		out[0] = (char)(0xC0 | (cp >> 6));
+		out[1] = (char)(0x80 | (cp & 0x3F));
+		return (2);
+	}
+	if (cp < 0x10000)
+	{
+		out[0] = (char)(0xE0 | (cp >> 12));
+		out[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
+		out[2] = (char)(0x80 | (cp & 0x3F));
+		return (3);
+	}
+	out[0] = (char)(0xF0 | (cp >> 18));
+	out[1] = (char)(0x80 | ((cp >> 12) & 0x3F));
+	out[2] = (char)(0x80 | ((cp >> 6) & 0x3F));
+	out[3] = (char)(0x80 | (cp & 0x3F));
+	return (4);
+}
+
+@@TEST
+static const char *hex(const char *b, int n)
+{
+	char t[40] = "";
+	for (int i = 0; i < n; i++)
+		sprintf(t + strlen(t), "%s%02X", i ? " " : "", (unsigned char)b[i]);
+	return F("%s", n ? t : "(nothing)");
+}
+
+void piscine_tests(void)
+{
+	uint32_t fixed[] = {0, 0x41, 0x7F, 0x80, 0x7FF, 0x800, 0x645, 0xD7FF, 0xD800, 0xDFFF, 0xE000, 0xFFFF, 0x10000, 0x1F600, 0x10FFFF, 0x110000, 0xFFFFFFFF};
+	for (int k = 0; k < 400; k++)
+	{
+		uint32_t cp = k < 17 ? fixed[k] : (uint32_t)rnd(0, 0x110010) >> (k % 4 * 4);
+		char a[8] = "zzzzzzz", b[8] = "zzzzzzz";
+		int na = utf8_encode(cp, a), nb = ref_utf8_encode(cp, b);
+		CHECK_INT(F("utf8_encode(0x%X, out)", cp), na, nb);
+		if (memcmp(a, b, 8) != 0)
+			piscine_fail(F("utf8_encode(0x%X, out): bytes", cp), hex(a, na > 0 ? na : 4), hex(b, nb > 0 ? nb : 4));
+	}
+}
+
+@@EXERCISE utf8_len
+type: function
+allowed:
+proto: long utf8_len(const char *s);
+
+@@SUBJECT
+## utf8_len
+
+### Instructions
+
+Write a function that returns the number of **characters** (code points) of the UTF-8 string `s`, or `-1` if `s` is **not valid UTF-8**.
+
+A valid character is one of these byte sequences (see the table of `utf8_encode`):
+
+| First byte | Following bytes |
+|---|---|
+| `0x00`-`0x7F` | none |
+| `0xC2`-`0xDF` | 1 byte `0x80`-`0xBF` |
+| `0xE0` | `0xA0`-`0xBF`, then 1 byte `0x80`-`0xBF` |
+| `0xE1`-`0xEC`, `0xEE`-`0xEF` | 2 bytes `0x80`-`0xBF` |
+| `0xED` | `0x80`-`0x9F`, then 1 byte `0x80`-`0xBF` |
+| `0xF0` | `0x90`-`0xBF`, then 2 bytes `0x80`-`0xBF` |
+| `0xF1`-`0xF3` | 3 bytes `0x80`-`0xBF` |
+| `0xF4` | `0x80`-`0x8F`, then 2 bytes `0x80`-`0xBF` |
+
+Everything else is invalid: a continuation byte (`0x80`-`0xBF`) at the start of a character, the bytes `0xC0`, `0xC1`, `0xF5`-`0xFF`, or a string that ends in the middle of a character.
+
+### Expected function
+
+```c
+long utf8_len(const char *s);
+```
+
+### Usage
+
+```c
+printf("%ld\n", utf8_len("hello"));
+printf("%ld\n", utf8_len("مرحبا"));        // 10 bytes
+printf("%ld\n", utf8_len("C 😀 23"));
+printf("%ld\n", utf8_len("\xC0\xAF"));      // "overlong" encoding of '/'
+printf("%ld\n", utf8_len("abc\xE2\x82"));   // cut in the middle
+```
+
+```console
+5
+5
+6
+-1
+-1
+```
+
+> **Security:** the special rules for `0xE0`, `0xF0`, `0xED` and `0xF4` forbid **overlong** encodings (the same character written with more bytes than needed) and invalid code points. Overlong `/` (`0xC0 0xAF`) was used in real attacks to sneak `../` past security filters.
+
+@@SOLUTION
+static int	seq(const unsigned char *s)
+{
+	unsigned char	lo;
+	unsigned char	hi;
+	int				n;
+
+	lo = 0x80;
+	hi = 0xBF;
+	if (s[0] < 0x80)
+		return (1);
+	if (s[0] >= 0xC2 && s[0] <= 0xDF)
+		n = 2;
+	else if (s[0] >= 0xE0 && s[0] <= 0xEF)
+		n = 3;
+	else if (s[0] >= 0xF0 && s[0] <= 0xF4)
+		n = 4;
+	else
+		return (0);
+	if (s[0] == 0xE0)
+		lo = 0xA0;
+	else if (s[0] == 0xED)
+		hi = 0x9F;
+	else if (s[0] == 0xF0)
+		lo = 0x90;
+	else if (s[0] == 0xF4)
+		hi = 0x8F;
+	if (s[1] < lo || s[1] > hi)
+		return (0);
+	for (int i = 2; i < n; i++)
+		if (s[i] < 0x80 || s[i] > 0xBF)
+			return (0);
+	return (n);
+}
+
+long	utf8_len(const char *s)
+{
+	const unsigned char	*p;
+	long				count;
+	int					n;
+
+	p = (const unsigned char *)s;
+	count = 0;
+	while (*p)
+	{
+		n = seq(p);
+		if (n == 0)
+			return (-1);
+		p += n;
+		count++;
+	}
+	return (count);
+}
+
+@@TEST
+static const char *hex(const char *s)
+{
+	char t[200] = "";
+	for (int i = 0; s[i]; i++)
+		sprintf(t + strlen(t), "\\x%02X", (unsigned char)s[i]);
+	return F("\"%s\"", t);
+}
+
+void piscine_tests(void)
+{
+	const char *fixed[] = {"", "hello", "مرحبا", "C 😀 23", "\xC0\xAF", "abc\xE2\x82", "\x80", "\xE0\x9F\x80", "\xE0\xA0\x80",
+		"\xED\x9F\xBF", "\xED\xA0\x80", "\xF0\x8F\xBF\xBF", "\xF0\x90\x80\x80", "\xF4\x8F\xBF\xBF", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80", "\xFF", "\xC2\x80", "\xC2"};
+	for (int i = 0; i < 19; i++)
+		CHECK_INT(F("utf8_len(%s)", hex(fixed[i])), utf8_len(fixed[i]), ref_utf8_len(fixed[i]));
+	for (int k = 0; k < 500; k++)
+	{
+		char s[64] = "";
+		int n = rnd(0, 6);
+		for (int i = 0; i < n; i++)
+		{
+			char b[5];
+			uint32_t cp = (uint32_t)rnd(1, 0x10FFFF) >> (rnd(0, 3) * 5);
+			if (cp >= 0xD800 && cp <= 0xDFFF) cp = 'x';
+			int m = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+			if (m == 1) b[0] = cp;
+			else if (m == 2) { b[0] = 0xC0 | (cp >> 6); b[1] = 0x80 | (cp & 0x3F); }
+			else if (m == 3) { b[0] = 0xE0 | (cp >> 12); b[1] = 0x80 | ((cp >> 6) & 0x3F); b[2] = 0x80 | (cp & 0x3F); }
+			else { b[0] = 0xF0 | (cp >> 18); b[1] = 0x80 | ((cp >> 12) & 0x3F); b[2] = 0x80 | ((cp >> 6) & 0x3F); b[3] = 0x80 | (cp & 0x3F); }
+			b[m] = '\0';
+			strcat(s, b);
+		}
+		int len = strlen(s);
+		if (len && k % 3 == 0)
+			s[rnd(0, len - 1)] = (char)rnd(0x80, 0xFF);
+		if (len && k % 7 == 0)
+			s[rnd(0, len - 1)] = '\0';
+		CHECK_INT(F("utf8_len(%s)", hex(s)), utf8_len(s), ref_utf8_len(s));
+	}
+}
+
+@@EXERCISE base64_encode
+type: function
+allowed: malloc
+proto: char *base64_encode(const unsigned char *data, size_t n);
+
+@@SUBJECT
+## base64_encode
+
+### Instructions
+
+**Base64** writes binary data with only 64 printable characters (used in e-mails, URLs, JSON, `data:` images...):
+
+1. Take the bytes **3 by 3** (24 bits) and cut them into **4 groups of 6 bits**.
+2. Each group (a number from 0 to 63) becomes one character of `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`.
+3. At the end, if 1 byte is left, it gives 2 characters followed by `==`; if 2 bytes are left, 3 characters followed by `=` (missing bits are zeros).
+
+Write a function that returns the Base64 text of the `n` bytes of `data`, in a new string allocated with `malloc`. For `n = 0`, return an empty string.
+
+### Expected function
+
+```c
+#include <stddef.h>
+
+char *base64_encode(const unsigned char *data, size_t n);
+```
+
+### Usage
+
+```c
+const char *words[] = {"Man", "Ma", "M", "hello, C23", ""};
+
+for (int i = 0; i < 5; i++)
+{
+	char *b = base64_encode((const unsigned char *)words[i], strlen(words[i]));
+	printf("[%s]\n", b);
+	free(b);
+}
+```
+
+```console
+[TWFu]
+[TWE=]
+[TQ==]
+[aGVsbG8sIEMyMw==]
+[]
+```
+
+> Check yourself with the shell: `printf 'Man' | base64`.
+
+@@SOLUTION
+#include <stdint.h>
+#include <stdlib.h>
+
+char	*base64_encode(const unsigned char *data, size_t n)
+{
+	const char	*t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	char		*out;
+	size_t		o;
+	uint32_t	v;
+
+	out = malloc((n + 2) / 3 * 4 + 1);
+	if (!out)
+		return (nullptr);
+	o = 0;
+	for (size_t i = 0; i < n; i += 3)
+	{
+		v = (uint32_t)data[i] << 16;
+		if (i + 1 < n)
+			v |= (uint32_t)data[i + 1] << 8;
+		if (i + 2 < n)
+			v |= data[i + 2];
+		out[o++] = t[(v >> 18) & 63];
+		out[o++] = t[(v >> 12) & 63];
+		out[o++] = i + 1 < n ? t[(v >> 6) & 63] : '=';
+		out[o++] = i + 2 < n ? t[v & 63] : '=';
+	}
+	out[o] = '\0';
+	return (out);
+}
+
+@@TEST
+for (int k = 0; k < 300; k++)
+{
+	unsigned char d[40];
+	char shown[200] = "";
+	size_t n = (size_t)rnd(0, 20);
+	for (size_t i = 0; i < n; i++)
+	{
+		d[i] = (unsigned char)rnd(0, 255);
+		sprintf(shown + strlen(shown), "%s%02X", i ? " " : "", d[i]);
+	}
+	char *a = base64_encode(d, n), *b = ref_base64_encode(d, n);
+	CHECK_STR(F("base64_encode({%s}, %zu)", shown, n), a, b);
+	free(a); free(b);
+}

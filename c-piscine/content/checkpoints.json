@@ -1,0 +1,65 @@
+[
+  {
+    "id": "cp01",
+    "title": "Checkpoint 01",
+    "after": "q03",
+    "minutes": 120,
+    "summary": "write, loops, pointers and strings (quests 01 to 03).",
+    "levels": [
+      {"pool": ["exam/only_z", "exam/countdown", "exam/last_char"]},
+      {"pool": ["exam/count_char", "exam/search_last", "exam/strend", "exam/str_any"]},
+      {"pool": ["exam/last_word", "exam/rev_print", "exam/atbash", "exam/squeeze"]},
+      {"pool": ["exam/lastup", "exam/is_pangram", "exam/strrindex"]},
+      {"pool": ["exam/is_anagram", "exam/union", "exam/inter", "exam/wdmatch"]}
+    ]
+  },
+  {
+    "id": "cp02",
+    "title": "Checkpoint 02",
+    "after": "q06",
+    "minutes": 150,
+    "summary": "Math, recursion, argc/argv and Unix filters on stdin (quests 01 to 06).",
+    "levels": [
+      {"pool": ["exam/countdown", "exam/last_char", "exam/strend", "exam/str_any"]},
+      {"pool": ["exam/squash_blanks", "exam/word_per_line", "exam/mini_wc", "exam/squeeze"]},
+      {"pool": ["exam/char_histogram", "exam/detab", "exam/strrindex", "exam/rev_print"]},
+      {"pool": ["exam/nextprime", "exam/is_luhn", "exam/day_of_year", "exam/ft_atof"]},
+      {"pool": ["exam/htoi", "exam/itob", "exam/checked_mul", "exam/escape"]},
+      {"pool": ["exam/rpn", "exam/brackets_matching", "exam/insertion_sort", "exam/strip_comments"]}
+    ]
+  },
+  {
+    "id": "cp03",
+    "title": "Checkpoint 03",
+    "after": "q09",
+    "minutes": 180,
+    "summary": "malloc, getline, structs and linked lists (quests 01 to 09).",
+    "levels": [
+      {"pool": ["exam/squeeze", "exam/strrindex", "exam/is_anagram"]},
+      {"pool": ["exam/mini_wc", "exam/word_per_line", "exam/char_histogram", "exam/detab"]},
+      {"pool": ["exam/trim_lines", "exam/rev_lines", "exam/expand"]},
+      {"pool": ["exam/to_roman", "exam/escape", "exam/itob", "exam/day_of_year"]},
+      {"pool": ["exam/longest_line", "exam/vec", "exam/edit_distance"]},
+      {"pool": ["exam/tail", "exam/word_freq", "exam/strip_comments"]},
+      {"pool": ["exam/hash_table"]}
+    ]
+  },
+  {
+    "id": "final",
+    "title": "Checkpoint Final",
+    "after": "q12",
+    "minutes": 240,
+    "summary": "Everything: bits, filters, generic code, data structures (quests 01 to 12).",
+    "levels": [
+      {"pool": ["exam/rgb565", "exam/bswap32", "exam/strend", "exam/bit_width"]},
+      {"pool": ["exam/getbits", "exam/rightrot", "exam/squeeze", "exam/mini_wc"]},
+      {"pool": ["exam/setbits", "exam/invert_bits", "exam/bit_ceil", "exam/float_bits", "exam/trim_lines"]},
+      {"pool": ["exam/htoi", "exam/itob", "exam/ft_atof", "exam/checked_mul", "exam/day_of_year"]},
+      {"pool": ["exam/escape", "exam/expand", "exam/utf8_encode", "exam/base64_encode", "exam/hexdump"]},
+      {"pool": ["exam/utf8_len", "exam/ft_bsearch", "exam/tail", "exam/vec"]},
+      {"pool": ["exam/ft_qsort", "exam/sort_lines", "exam/word_freq", "exam/strip_comments"]},
+      {"pool": ["exam/mini_printf", "exam/hash_table", "exam/parse_c_int"]},
+      {"pool": ["exam/dcl"]}
+    ]
+  }
+]

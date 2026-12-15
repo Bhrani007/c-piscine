@@ -1,0 +1,694 @@
+@@QUEST q04
+title: Strings II
+summary: Comparing, concatenating, searching, and turning text into numbers and back.
+
+@@LESSON
+# الكويست 04 — النصوص (الجزء الثاني)
+
+## مقارنة النصوص: strcmp
+`strcmp(s1, s2)` تمشي حرف حرف، وأول ما تلقى فرق ترجع **الفرق** بين الحرفين (كـ `unsigned char`):
+```
+strcmp("abc", "abd")  →  'c' - 'd'  = -1   (سالب: s1 أصغر)
+strcmp("abc", "abc")  →  0                 (متساويين)
+strcmp("b",   "a")    →  1                 (موجب: s1 أكبر)
+strcmp("ab",  "abc")  →  '\0' - 'c' = -99
+```
+المصحح يتحقق من **الإشارة** بس (سالب / صفر / موجب)، مثل ما يوصف `man strcmp`.
+
+## الإلصاق: strcat
+تدور على نهاية `dest`، وتنسخ `src` بعدها، وتحط `'\0'`:
+```c
+char buf[20] = "Hello ";
+ft_strcat(buf, "C");   /* "Hello C" */
+```
+وهني بعد، `dest` لازم يكون فيه مكان كافي.
+
+## البحث: strstr
+ترجع مؤشر على **أول مكان** يبدأ فيه `to_find` داخل `str`، أو `NULL` إذا ما لقته. وإذا `to_find` فاضي ترجع `str` نفسه.
+
+## من نص إلى رقم: atoi
+الخطوات:
+1. تتخطى المسافات البيضاء: `' '`، `\t`، `\n`، `\v`، `\f`، `\r`.
+2. تقرأ الإشارات `+` و`-`. **في نسخة البسين** نعدّ كل `-`: إذا عددها فردي يصير الرقم سالب.
+3. تقرأ الأرقام وتبني العدد:
+```c
+result = result * 10 + (str[i] - '0');
+```
+
+## من رقم إلى نص بأي أساس
+| الأساس | الرموز |
+|---|---|
+| 2 | `"01"` |
+| 8 | `"poneyvif"` (أي رموز تبيها!) |
+| 10 | `"0123456789"` |
+| 16 | `"0123456789ABCDEF"` |
+
+القاعدة: الرقم `n` في الأساس `b`:
+```c
+if (n >= b)
+	putnbr_base(n / b);
+putchar(base[n % b]);
+```
+
+متى يكون الأساس **غير صالح**؟ إذا كان فاضي أو فيه رمز واحد، أو فيه رمز مكرر، أو فيه `+` أو `-`.
+
+## C الحديثة: التحويل مع التحقق من الأخطاء
+`atoi` ما تقدر تقول لك إن صار خطأ: `atoi("0")` و `atoi("hello")` الاثنين يرجعون `0`، و `atoi("99999999999")` نتيجتها undefined. في الكود الحقيقي نستخدم `strtol`:
+```c
+#include <errno.h>
+#include <stdlib.h>
+
+char *end;
+errno = 0;
+long v = strtol(s, &end, 10);
+if (end == s)          { /* ما فيه ولا رقم */ }
+else if (*end != '\0') { /* فيه شي بعد الرقم */ }
+else if (errno == ERANGE) { /* الرقم كبير واجد */ }
+```
+الطريقة الحديثة إن الدالة ترجع **هل نجحت** (`bool`)، وتكتب النتيجة في مؤشر. بتشوف هالفكرة في أسئلة الامتحانات (`htoi`، `parse_c_int`).
+
+**`strcmp` والحروف فوق 127:** المقارنة الصحيحة تكون على `unsigned char`، لأن `char` ممكن يكون سالب. والمهم في نتيجة `strcmp` **إشارتها** بس (سالب، صفر، موجب)، مو قيمتها.
+
+@@EXERCISE ft_strcmp
+type: function
+allowed:
+proto: int ft_strcmp(const char *s1, const char *s2);
+
+@@SUBJECT
+## ft_strcmp
+
+### Instructions
+
+Reproduce the behavior of the function `strcmp` (`man strcmp`).
+
+Return a negative number, zero, or a positive number if `s1` is respectively less than, equal to, or greater than `s2`. Characters are compared as `unsigned char`.
+
+### Expected function
+
+```c
+int ft_strcmp(const char *s1, const char *s2);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_strcmp("abc", "abc") == 0);
+printf("%d\n", ft_strcmp("abc", "abd") < 0);
+printf("%d\n", ft_strcmp("b", "a") > 0);
+```
+
+```console
+1
+1
+1
+```
+
+@@SOLUTION
+int	ft_strcmp(const char *s1, const char *s2)
+{
+	int	i;
+
+	i = 0;
+	while (s1[i] && s1[i] == s2[i])
+		i++;
+	return ((unsigned char)s1[i] - (unsigned char)s2[i]);
+}
+
+@@TEST
+char *pairs[][2] = {{"", ""}, {"a", ""}, {"", "a"}, {"abc", "abc"}, {"abc", "abd"}, {"abd", "abc"}, {"ab", "abc"}, {"abc", "ab"}, {"\xe9", "a"}, {"a", "\xe9"}};
+for (int i = 0; i < 10; i++)
+	CHECK_SIGN(F("ft_strcmp(%s, %s)", Q(pairs[i][0]), Q(pairs[i][1])), ft_strcmp(pairs[i][0], pairs[i][1]), strcmp(pairs[i][0], pairs[i][1]));
+for (int i = 0; i < 60; i++)
+{
+	char a[20], b[20];
+	rnd_str(a, rnd(0, 6), "abc");
+	rnd_str(b, rnd(0, 6), "abc");
+	CHECK_SIGN(F("ft_strcmp(%s, %s)", Q(a), Q(b)), ft_strcmp(a, b), strcmp(a, b));
+}
+
+@@EXERCISE ft_strncmp
+type: function
+allowed:
+proto: int ft_strncmp(const char *s1, const char *s2, size_t n);
+
+@@SUBJECT
+## ft_strncmp
+
+### Instructions
+
+Reproduce the behavior of the function `strncmp` (`man strncmp`): like `ft_strcmp`, but compares **at most** `n` characters.
+
+### Expected function
+
+```c
+int ft_strncmp(const char *s1, const char *s2, size_t n);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_strncmp("abcdef", "abcxyz", 3) == 0);
+printf("%d\n", ft_strncmp("abcdef", "abcxyz", 4) < 0);
+```
+
+```console
+1
+1
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+int	ft_strncmp(const char *s1, const char *s2, size_t n)
+{
+	unsigned int	i;
+
+	i = 0;
+	if (n == 0)
+		return (0);
+	while (i < n - 1 && s1[i] && s1[i] == s2[i])
+		i++;
+	return ((unsigned char)s1[i] - (unsigned char)s2[i]);
+}
+
+@@TEST
+for (int i = 0; i < 80; i++)
+{
+	char a[20], b[20];
+	rnd_str(a, rnd(0, 6), "abc");
+	rnd_str(b, rnd(0, 6), "abc");
+	unsigned n = (unsigned)rnd(0, 8);
+	CHECK_SIGN(F("ft_strncmp(%s, %s, %u)", Q(a), Q(b), n), ft_strncmp(a, b, n), strncmp(a, b, n));
+}
+
+@@EXERCISE ft_strcat
+type: function
+allowed:
+proto: char *ft_strcat(char *dest, const char *src);
+
+@@SUBJECT
+## ft_strcat
+
+### Instructions
+
+Reproduce the behavior of the function `strcat` (`man strcat`): append `src` at the end of `dest`, and return `dest`.
+
+### Expected function
+
+```c
+char *ft_strcat(char *dest, const char *src);
+```
+
+### Usage
+
+```c
+char buf[32] = "Hello ";
+
+printf("%s\n", ft_strcat(buf, "piscine"));
+```
+
+```console
+Hello piscine
+```
+
+@@SOLUTION
+char	*ft_strcat(char *dest, const char *src)
+{
+	int	i;
+	int	j;
+
+	i = 0;
+	while (dest[i])
+		i++;
+	j = 0;
+	while (src[j])
+		dest[i++] = src[j++];
+	dest[i] = '\0';
+	return (dest);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	char a[100], b[100], d[50], s[50];
+	rnd_str(d, rnd(0, 40), ALNUM);
+	rnd_str(s, rnd(0, 40), ALNUM);
+	strcpy(a, d); strcpy(b, d);
+	char *r = ft_strcat(a, s);
+	strcat(b, s);
+	if (r != a) FAIL("ft_strcat(%s, %s) must return dest", Q(d), Q(s));
+	CHECK_STR(F("ft_strcat(%s, %s)", Q(d), Q(s)), a, b);
+}
+
+@@EXERCISE ft_strncat
+type: function
+allowed:
+proto: char *ft_strncat(char *dest, const char *src, size_t nb);
+
+@@SUBJECT
+## ft_strncat
+
+### Instructions
+
+Reproduce the behavior of the function `strncat` (`man strncat`): append at most `nb` characters of `src` at the end of `dest`, then add a `'\0'`. Return `dest`.
+
+### Expected function
+
+```c
+char *ft_strncat(char *dest, const char *src, size_t nb);
+```
+
+### Usage
+
+```c
+char buf[32] = "Hello ";
+
+printf("%s\n", ft_strncat(buf, "piscine", 3));
+```
+
+```console
+Hello pis
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+char	*ft_strncat(char *dest, const char *src, size_t nb)
+{
+	unsigned int	i;
+	unsigned int	j;
+
+	i = 0;
+	while (dest[i])
+		i++;
+	j = 0;
+	while (j < nb && src[j])
+		dest[i++] = src[j++];
+	dest[i] = '\0';
+	return (dest);
+}
+
+@@TEST
+for (int k = 0; k < 50; k++)
+{
+	char a[100], b[100], d[50], s[50];
+	rnd_str(d, rnd(0, 40), ALNUM);
+	rnd_str(s, rnd(0, 40), ALNUM);
+	unsigned n = (unsigned)rnd(0, 45);
+	strcpy(a, d); strcpy(b, d);
+	char *r = ft_strncat(a, s, n);
+	strncat(b, s, n);
+	if (r != a) FAIL("ft_strncat(%s, %s, %u) must return dest", Q(d), Q(s), n);
+	CHECK_STR(F("ft_strncat(%s, %s, %u)", Q(d), Q(s), n), a, b);
+}
+
+@@EXERCISE ft_strstr
+type: function
+allowed:
+proto: char *ft_strstr(const char *str, const char *to_find);
+
+@@SUBJECT
+## ft_strstr
+
+### Instructions
+
+Reproduce the behavior of the function `strstr` (`man strstr`).
+
+Return a pointer to the **first** occurrence of `to_find` in `str`, or `NULL` if it is not found. If `to_find` is empty, return `str`.
+
+### Expected function
+
+```c
+char *ft_strstr(const char *str, const char *to_find);
+```
+
+### Usage
+
+```c
+printf("%s\n", ft_strstr("The C piscine", "pis"));
+printf("%p\n", (void *)ft_strstr("abc", "z"));
+```
+
+```console
+piscine
+(nil)
+```
+
+@@SOLUTION
+char	*ft_strstr(const char *str, const char *to_find)
+{
+	int	i;
+	int	j;
+
+	if (!*to_find)
+		return ((char *)str);
+	i = 0;
+	while (str[i])
+	{
+		j = 0;
+		while (to_find[j] && str[i + j] == to_find[j])
+			j++;
+		if (!to_find[j])
+			return ((char *)str + i);
+		i++;
+	}
+	return (0);
+}
+
+@@TEST
+char *pairs[][2] = {{"The C piscine", "pis"}, {"abc", ""}, {"", ""}, {"", "a"}, {"aaab", "aab"}, {"abc", "abcd"}, {"abcabc", "cab"}, {"hello", "lo"}};
+for (int i = 0; i < 8; i++)
+{
+	char *g = ft_strstr(pairs[i][0], pairs[i][1]), *e = strstr(pairs[i][0], pairs[i][1]);
+	if (g != e)
+		piscine_fail(F("ft_strstr(%s, %s)", Q(pairs[i][0]), Q(pairs[i][1])), g ? F("str + %d", (int)(g - pairs[i][0])) : "NULL", e ? F("str + %d", (int)(e - pairs[i][0])) : "NULL");
+}
+for (int i = 0; i < 60; i++)
+{
+	char a[40], b[6];
+	rnd_str(a, rnd(0, 30), "ab");
+	rnd_str(b, rnd(1, 4), "ab");
+	char *g = ft_strstr(a, b), *e = strstr(a, b);
+	if (g != e)
+		piscine_fail(F("ft_strstr(%s, %s)", Q(a), Q(b)), g ? F("str + %d", (int)(g - a)) : "NULL", e ? F("str + %d", (int)(e - a)) : "NULL");
+}
+
+@@EXERCISE ft_strlcat
+type: function
+allowed:
+proto: size_t ft_strlcat(char *dest, const char *src, size_t size);
+
+@@SUBJECT
+## ft_strlcat
+
+### Instructions
+
+Reproduce the behavior of the function `strlcat` (`man strlcat`).
+
+- `size` is the **full size** of the `dest` buffer.
+- Append `src` to `dest`, copying at most `size - strlen(dest) - 1` characters, and NUL-terminate the result.
+- Return the length of the string it **tried** to create: `strlen(src) + min(size, strlen(dest))`.
+- If `size <= strlen(dest)`, nothing is appended.
+
+### Expected function
+
+```c
+size_t ft_strlcat(char *dest, const char *src, size_t size);
+```
+
+### Usage
+
+```c
+char buf[10] = "abc";
+
+printf("%zu\n", ft_strlcat(buf, "defghijk", 10));
+printf("%s\n", buf);
+```
+
+```console
+11
+abcdefghi
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+size_t	ft_strlcat(char *dest, const char *src, size_t size)
+{
+	unsigned int	dlen;
+	unsigned int	slen;
+	unsigned int	i;
+
+	dlen = 0;
+	while (dlen < size && dest[dlen])
+		dlen++;
+	slen = 0;
+	while (src[slen])
+		slen++;
+	if (dlen == size)
+		return (size + slen);
+	i = 0;
+	while (src[i] && dlen + i < size - 1)
+	{
+		dest[dlen + i] = src[i];
+		i++;
+	}
+	dest[dlen + i] = '\0';
+	return (dlen + slen);
+}
+
+@@TEST
+for (int k = 0; k < 80; k++)
+{
+	char a[64], b[64], d[30], s[30];
+	rnd_str(d, rnd(0, 20), LOWER);
+	rnd_str(s, rnd(0, 20), UPPER);
+	unsigned size = (unsigned)rnd(0, 50);
+	memset(a, 'x', 64); memset(b, 'x', 64);
+	strcpy(a, d); strcpy(b, d);
+	unsigned ra = ft_strlcat(a, s, size);
+	unsigned rb = ref_ft_strlcat(b, s, size);
+	CHECK_UINT(F("dest = %s; ft_strlcat(dest, %s, %u) return value", Q(d), Q(s), size), ra, rb);
+	if (memcmp(a, b, 64))
+		piscine_fail(F("dest = %s; ft_strlcat(dest, %s, %u); dest", Q(d), Q(s), size), Q(F("%.60s", a)), Q(F("%.60s", b)));
+}
+
+@@EXERCISE ft_strrev
+type: function
+allowed:
+proto: char *ft_strrev(char *str);
+
+@@SUBJECT
+## ft_strrev
+
+### Instructions
+
+Write a function that reverses a string **in place** and returns it.
+
+### Expected function
+
+```c
+char *ft_strrev(char *str);
+```
+
+### Usage
+
+```c
+char s[] = "Piscine";
+
+printf("%s\n", ft_strrev(s));
+```
+
+```console
+enicsiP
+```
+
+@@SOLUTION
+char	*ft_strrev(char *str)
+{
+	int		i;
+	int		j;
+	char	t;
+
+	j = 0;
+	while (str[j])
+		j++;
+	i = 0;
+	j--;
+	while (i < j)
+	{
+		t = str[i];
+		str[i++] = str[j];
+		str[j--] = t;
+	}
+	return (str);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	char a[80], b[80], o[80];
+	rnd_str(o, k < 3 ? k : rnd(3, 70), PRINTABLE);
+	strcpy(a, o); strcpy(b, o);
+	char *r = ft_strrev(a);
+	ref_ft_strrev(b);
+	if (r != a) FAIL("ft_strrev(%s) must return str", Q(o));
+	CHECK_STR(F("ft_strrev(%s)", Q(o)), a, b);
+}
+
+@@EXERCISE ft_atoi
+type: function
+allowed:
+proto: int ft_atoi(const char *str);
+
+@@SUBJECT
+## ft_atoi
+
+### Instructions
+
+Write a function that converts the initial portion of the string `str` to an `int`.
+
+- The string can start with any number of whitespaces (`' '`, `\t`, `\n`, `\v`, `\f`, `\r`).
+- Then any number of `+` and `-` signs. If the number of `-` is **odd**, the result is negative.
+- Then digits, read until the first non-digit character.
+- If there is no digit, return `0`.
+
+You don't have to handle overflows (the tests stay inside the `int` range).
+
+### Expected function
+
+```c
+int ft_atoi(const char *str);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_atoi(" ---+--+1234ab567"));
+printf("%d\n", ft_atoi("\t\n 42"));
+printf("%d\n", ft_atoi("- 42"));
+```
+
+```console
+-1234
+42
+0
+```
+
+@@SOLUTION
+int	ft_atoi(const char *str)
+{
+	int		i;
+	int		sign;
+	long	res;
+
+	i = 0;
+	while (str[i] == ' ' || (str[i] >= '\t' && str[i] <= '\r'))
+		i++;
+	sign = 1;
+	while (str[i] == '+' || str[i] == '-')
+	{
+		if (str[i] == '-')
+			sign = -sign;
+		i++;
+	}
+	res = 0;
+	while (str[i] >= '0' && str[i] <= '9')
+		res = res * 10 + (str[i++] - '0');
+	return ((int)(res * sign));
+}
+
+@@TEST
+char *fixed[] = {" ---+--+1234ab567", "\t\n 42", "- 42", "", "+", "0", "-0", "2147483647", "-2147483648", "  \v\f\r 7x", "abc", "++--3", "12 34", "007"};
+for (int i = 0; i < 14; i++)
+	CHECK_INT(F("ft_atoi(%s)", Q(fixed[i])), ft_atoi(fixed[i]), ref_ft_atoi(fixed[i]));
+for (int i = 0; i < 60; i++)
+{
+	char buf[40], sp[6], sg[6], dg[10], tail[6];
+	rnd_str(sp, rnd(0, 4), " \t\n");
+	rnd_str(sg, rnd(0, 4), "+-");
+	rnd_str(dg, rnd(0, 9), DIGITS);
+	rnd_str(tail, rnd(0, 4), "a 1-");
+	snprintf(buf, sizeof buf, "%s%s%s%s", sp, sg, dg, tail);
+	CHECK_INT(F("ft_atoi(%s)", Q(buf)), ft_atoi(buf), ref_ft_atoi(buf));
+}
+
+@@EXERCISE ft_putnbr_base
+type: function
+allowed: write
+proto: void ft_putnbr_base(int nbr, const char *base);
+
+@@SUBJECT
+## ft_putnbr_base
+
+### Instructions
+
+Write a function that displays the number `nbr` in the base `base`, on the standard output.
+
+- The base is given as a string: its length is the base, and each character is a digit. `"01"` is binary, `"0123456789ABCDEF"` is hexadecimal, `"poneyvif"` is a base 8.
+- `nbr` can be any `int`, including negative numbers (display a `-` first).
+- If the base is **invalid**, nothing is displayed. A base is invalid if:
+  - it is empty or has only one character,
+  - it contains the same character twice,
+  - it contains `+` or `-`.
+
+### Expected function
+
+```c
+void ft_putnbr_base(int nbr, const char *base);
+```
+
+### Usage
+
+```c
+ft_putnbr_base(42, "01");               write(1, "\n", 1);
+ft_putnbr_base(-255, "0123456789ABCDEF"); write(1, "\n", 1);
+ft_putnbr_base(42, "poneyvif");         write(1, "\n", 1);
+ft_putnbr_base(42, "0+1");              write(1, "\n", 1);
+```
+
+```console
+101010
+-FF
+vn
+
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static int	base_len(const char *b)
+{
+	int	i;
+	int	j;
+
+	i = 0;
+	while (b[i])
+	{
+		if (b[i] == '+' || b[i] == '-')
+			return (0);
+		j = i + 1;
+		while (b[j])
+			if (b[j++] == b[i])
+				return (0);
+		i++;
+	}
+	return (i < 2 ? 0 : i);
+}
+
+static void	put(long n, const char *b, int len)
+{
+	if (n >= len)
+		put(n / len, b, len);
+	write(1, &b[n % len], 1);
+}
+
+void	ft_putnbr_base(int nbr, const char *base)
+{
+	int		len;
+	long	n;
+
+	len = base_len(base);
+	if (!len)
+		return ;
+	n = nbr;
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	put(n, base, len);
+}
+
+@@TEST
+char *bases[] = {"01", "0123456789", "0123456789ABCDEF", "poneyvif", "ab", "0123456789abcdefghijklmnopqrstuvwxyz", "", "0", "0+1", "01-", "0120", "aa"};
+int nums[] = {0, 1, -1, 42, -255, 1000, INT_MAX, INT_MIN};
+for (int b = 0; b < 12; b++)
+	for (int i = 0; i < 8; i++)
+		CHECK_OUT(F("ft_putnbr_base(%d, %s)", nums[i], Q(bases[b])), ft_putnbr_base(nums[i], bases[b]), ref_ft_putnbr_base(nums[i], bases[b]));
+for (int i = 0; i < 40; i++)
+{
+	int n = (int)((unsigned)rand() * 2654435761u);
+	char *b = bases[rnd(0, 5)];
+	CHECK_OUT(F("ft_putnbr_base(%d, %s)", n, Q(b)), ft_putnbr_base(n, b), ref_ft_putnbr_base(n, b));
+}

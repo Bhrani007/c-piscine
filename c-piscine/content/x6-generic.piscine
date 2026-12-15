@@ -1,0 +1,1172 @@
+@@POOL exam
+
+@@FILE vec.h
+#ifndef VEC_H
+# define VEC_H
+
+# include <stddef.h>
+
+typedef struct s_vec
+{
+	int		*data;
+	size_t	len;
+	size_t	cap;
+}	t_vec;
+
+#endif
+
+@@FILE table.h
+#ifndef TABLE_H
+# define TABLE_H
+
+# include <stddef.h>
+
+# define TABLE_SIZE 64
+
+typedef struct s_entry
+{
+	char			*key;
+	int				value;
+	struct s_entry	*next;
+}	t_entry;
+
+typedef struct s_table
+{
+	t_entry	*buckets[TABLE_SIZE];
+	size_t	count;
+}	t_table;
+
+#endif
+
+@@EXERCISE ft_bsearch
+type: function
+allowed:
+proto: void *ft_bsearch(const void *key, const void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));
+
+@@SUBJECT
+## ft_bsearch
+
+### Instructions
+
+Write a **generic binary search**: it works on an array of **any type**.
+
+- `base` points to an array of `n` elements of `size` bytes each, **sorted** in increasing order according to `cmp`.
+- `cmp(a, b)` receives **pointers to two elements** and returns a negative number, `0` or a positive number (like `strcmp`).
+- Return a pointer to the **first** element (the one with the smallest index) that is equal to `*key`, or `nullptr` (`NULL`) if there is none.
+
+Your search must be **logarithmic**: the tests count the calls to `cmp`.
+
+### Expected function
+
+```c
+#include <stddef.h>
+
+void *ft_bsearch(const void *key, const void *base, size_t n, size_t size,
+                 int (*cmp)(const void *, const void *));
+```
+
+### Usage
+
+```c
+int cmp_int(const void *a, const void *b)
+{
+	int x = *(const int *)a;
+	int y = *(const int *)b;
+	return ((x > y) - (x < y));
+}
+
+int main(void)
+{
+	int tab[] = {1, 3, 3, 3, 7, 9};
+	int key = 3;
+	int *p = ft_bsearch(&key, tab, 6, sizeof(int), &cmp_int);
+
+	printf("index %td\n", p - tab);
+	key = 4;
+	printf("%s\n", ft_bsearch(&key, tab, 6, sizeof(int), &cmp_int) ? "found" : "not found");
+	return (0);
+}
+```
+
+```console
+index 1
+not found
+```
+
+> **Generic code in C:** there are no templates. The trick is `void *` plus the **size** of an element: the address of element `i` is `(const char *)base + i * size`. The standard `bsearch` works like this, but returns **any** of the equal elements: yours always returns the first one (this is called a *lower bound*).
+>
+> Did you write `return ((x > y) - (x < y))` or `return (x - y)`? The second one **overflows** for `x = INT_MAX, y = -1`.
+
+@@SOLUTION
+#include <stddef.h>
+
+void	*ft_bsearch(const void *key, const void *base, size_t n, size_t size,
+		int (*cmp)(const void *, const void *))
+{
+	const char	*b;
+	size_t		lo;
+	size_t		hi;
+	size_t		mid;
+
+	b = base;
+	lo = 0;
+	hi = n;
+	while (lo < hi)
+	{
+		mid = lo + (hi - lo) / 2;
+		if (cmp(b + mid * size, key) < 0)
+			lo = mid + 1;
+		else
+			hi = mid;
+	}
+	if (lo < n && cmp(b + lo * size, key) == 0)
+		return ((void *)(b + lo * size));
+	return (nullptr);
+}
+
+@@TEST
+static long g_calls;
+
+static int cmp_int(const void *a, const void *b)
+{
+	int x = *(const int *)a, y = *(const int *)b;
+	g_calls++;
+	return ((x > y) - (x < y));
+}
+
+static int cmp_str(const void *a, const void *b)
+{
+	g_calls++;
+	return (strcmp(*(char *const *)a, *(char *const *)b));
+}
+
+void piscine_tests(void)
+{
+	for (int k = 0; k < 300; k++)
+	{
+		int n = k < 3 ? k : rnd(0, k % 10 == 0 ? 5000 : 40);
+		int *t = malloc(sizeof(int) * (n + 1));
+		for (int i = 0; i < n; i++)
+			t[i] = (i ? t[i - 1] : -20) + rnd(0, 2);
+		int key = rnd(-22, n ? t[n - 1] + 2 : 2);
+		g_calls = 0;
+		int *g = ft_bsearch(&key, t, n, sizeof(int), &cmp_int);
+		long calls = g_calls;
+		int *e = ref_ft_bsearch(&key, t, n, sizeof(int), &cmp_int);
+		if (g != e)
+			piscine_fail(F("ft_bsearch(&%d, %s, %d, sizeof(int), cmp)", key, n <= 20 ? show_ints(t, n) : F("{sorted array of %d ints}", n), n),
+				g ? F("pointer to index %td", g - t) : "NULL", e ? F("pointer to index %td", e - t) : "NULL");
+		int lg = 0;
+		while ((1L << lg) <= n) lg++;
+		if (calls > 2 * lg + 4)
+			FAIL("ft_bsearch on %d elements called cmp %ld times: that is not a binary search (expected at most %d)", n, calls, 2 * lg + 4);
+		free(t);
+	}
+	char *words[] = {"apple", "banana", "banana", "cherry", "kiwi", "lemon", "mango"};
+	char *keys[] = {"banana", "apple", "mango", "grape", "zzz", "a"};
+	for (int i = 0; i < 6; i++)
+	{
+		void *g = ft_bsearch(&keys[i], words, 7, sizeof(char *), &cmp_str);
+		void *e = ref_ft_bsearch(&keys[i], words, 7, sizeof(char *), &cmp_str);
+		if (g != e)
+			piscine_fail(F("ft_bsearch(&\"%s\", words, 7, sizeof(char *), cmp_str)", keys[i]),
+				g ? F("pointer to index %td", (char **)g - words) : "NULL", e ? F("pointer to index %td", (char **)e - words) : "NULL");
+	}
+}
+
+@@EXERCISE ft_qsort
+type: function
+allowed: malloc, free, memcpy
+proto: void ft_qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));
+
+@@SUBJECT
+## ft_qsort
+
+### Instructions
+
+Write a **generic sort**, with the same prototype as the standard `qsort`:
+
+- `base` points to an array of `n` elements of `size` bytes each.
+- `cmp(a, b)` receives pointers to two elements and returns a negative number, `0` or a positive number.
+- After the call, the array is sorted in increasing order according to `cmp`.
+
+The algorithm is your choice, but it must be fast: the tests sort arrays of thousands of elements, **already sorted** ones and ones where **all the elements are equal** too. An `O(n²)` sort will be too slow.
+
+### Expected function
+
+```c
+#include <stddef.h>
+
+void ft_qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));
+```
+
+### Usage
+
+```c
+int by_len(const void *a, const void *b)
+{
+	size_t x = strlen(*(char *const *)a);
+	size_t y = strlen(*(char *const *)b);
+	return ((x > y) - (x < y));
+}
+
+int main(void)
+{
+	char *w[] = {"pointer", "C", "struct", "int", "malloc"};
+
+	ft_qsort(w, 5, sizeof(char *), &by_len);
+	for (int i = 0; i < 5; i++)
+		printf("%s ", w[i]);
+	printf("\n");
+	return (0);
+}
+```
+
+```console
+C int struct malloc pointer
+```
+
+> **Swapping elements of any size:** you can not write `T tmp = a; a = b; b = tmp;` without knowing `T`. Swap the `size` bytes one by one (with `unsigned char *`), or with a buffer and `memcpy`.
+>
+> Ideas for speed: **merge sort** (always `O(n log n)`, needs a temporary buffer), or **quicksort** with a pivot in the **middle** (not the first element) and a partition that handles equal elements well.
+
+@@SOLUTION
+#include <stdlib.h>
+#include <string.h>
+
+static void	merge(unsigned char *b, unsigned char *tmp, size_t n, size_t size,
+		int (*cmp)(const void *, const void *))
+{
+	size_t	mid;
+	size_t	i;
+	size_t	j;
+	size_t	k;
+
+	if (n < 2)
+		return ;
+	mid = n / 2;
+	merge(b, tmp, mid, size, cmp);
+	merge(b + mid * size, tmp, n - mid, size, cmp);
+	i = 0;
+	j = mid;
+	k = 0;
+	while (i < mid || j < n)
+	{
+		if (j >= n || (i < mid && cmp(b + i * size, b + j * size) <= 0))
+			memcpy(tmp + k * size, b + i++ * size, size);
+		else
+			memcpy(tmp + k * size, b + j++ * size, size);
+		k++;
+	}
+	memcpy(b, tmp, n * size);
+}
+
+void	ft_qsort(void *base, size_t n, size_t size,
+		int (*cmp)(const void *, const void *))
+{
+	unsigned char	*tmp;
+
+	if (n < 2)
+		return ;
+	tmp = malloc(n * size);
+	if (!tmp)
+		return ;
+	merge(base, tmp, n, size, cmp);
+	free(tmp);
+}
+
+@@TEST
+typedef struct { int key; char tag[8]; } t_item;
+
+static int cmp_int(const void *a, const void *b)
+{
+	int x = *(const int *)a, y = *(const int *)b;
+	return ((x > y) - (x < y));
+}
+
+static int cmp_item(const void *a, const void *b)
+{
+	return (cmp_int(&((const t_item *)a)->key, &((const t_item *)b)->key));
+}
+
+static int cmp_char(const void *a, const void *b)
+{
+	return (*(const unsigned char *)a - *(const unsigned char *)b);
+}
+
+static int cmp_str(const void *a, const void *b)
+{
+	return (strcmp(*(char *const *)a, *(char *const *)b));
+}
+
+void piscine_tests(void)
+{
+	for (int k = 0; k < 60; k++)
+	{
+		int n = k < 2 ? k : k < 50 ? rnd(2, 60) : 4000;
+		int kind = k < 50 ? k % 3 : k % 3;
+		int *a = malloc(sizeof(int) * (n + 1)), *b = malloc(sizeof(int) * (n + 1));
+		for (int i = 0; i < n; i++)
+			a[i] = k >= 50 ? (kind == 0 ? i : kind == 1 ? 7 : n - i) : rnd(-50, 50) * (rnd(0, 1) ? 1 : 1000000);
+		memcpy(b, a, sizeof(int) * n);
+		const char *shown = n <= 20 ? show_ints(a, n) : F("{%d ints%s}", n, k >= 50 ? (kind == 0 ? ", already sorted" : kind == 1 ? ", all equal" : ", reversed") : "");
+		ft_qsort(a, n, sizeof(int), &cmp_int);
+		ref_ft_qsort(b, n, sizeof(int), &cmp_int);
+		CHECK_INTS(F("ft_qsort(%s, %d, sizeof(int), cmp)", shown, n), a, b, n);
+		free(a); free(b);
+	}
+	for (int k = 0; k < 40; k++)
+	{
+		int n = rnd(0, 30);
+		t_item a[30], b[30];
+		for (int i = 0; i < n; i++)
+		{
+			a[i].key = rnd(0, 10);
+			snprintf(a[i].tag, 8, "#%d", a[i].key * 3);
+		}
+		memcpy(b, a, sizeof(t_item) * n);
+		ft_qsort(a, n, sizeof(t_item), &cmp_item);
+		ref_ft_qsort(b, n, sizeof(t_item), &cmp_item);
+		if (memcmp(a, b, sizeof(t_item) * n) != 0)
+			FAIL("ft_qsort on an array of %d structs of %zu bytes: wrong result (check how you move elements of any size)", n, sizeof(t_item));
+	}
+	for (int k = 0; k < 40; k++)
+	{
+		char a[40], b[40];
+		rnd_str(a, rnd(0, 30), LOWER);
+		strcpy(b, a);
+		char shown[40];
+		strcpy(shown, a);
+		ft_qsort(a, strlen(a), 1, &cmp_char);
+		ref_ft_qsort(b, strlen(b), 1, &cmp_char);
+		CHECK_STR(F("ft_qsort(%s, %zu, 1, cmp_char)", Q(shown), strlen(shown)), a, b);
+	}
+	char *w[] = {"pointer", "C", "struct", "int", "malloc", "void", "array", "C23"};
+	char *v[8];
+	memcpy(v, w, sizeof(w));
+	ft_qsort(w, 8, sizeof(char *), &cmp_str);
+	ref_ft_qsort(v, 8, sizeof(char *), &cmp_str);
+	for (int i = 0; i < 8; i++)
+		if (w[i] != v[i])
+			FAIL("ft_qsort on 8 strings with strcmp: position %d is \"%s\", expected \"%s\"", i, w[i], v[i]);
+}
+
+@@EXERCISE mini_printf
+type: function
+allowed: write
+proto: int mini_printf(const char *fmt, ...);
+
+@@SUBJECT
+## mini_printf
+
+### Instructions
+
+Write a small version of `printf`. It prints `fmt` on the standard output, replacing these **conversions** by the next arguments:
+
+| Conversion | Argument | Prints |
+|---|---|---|
+| `%c` | `int` | the character |
+| `%s` | `const char *` | the string, or `(null)` for a null pointer |
+| `%d` | `int` | the number in decimal (`INT_MIN` too) |
+| `%u` | `unsigned int` | the number in decimal |
+| `%x` | `unsigned int` | the number in lowercase hexadecimal |
+| `%%` | none | a `%` |
+
+- Any other character after `%` is printed **with** its `%` (`%q` prints `%q`). A `%` at the very end of `fmt` is printed alone.
+- No width, precision or flags.
+- Return the **number of bytes** written.
+
+### Expected function
+
+```c
+int mini_printf(const char *fmt, ...);
+```
+
+### Usage
+
+```c
+int n;
+
+n = mini_printf("%s is %d years old, %x in hex%c\n", "C", 52, 52, '!');
+mini_printf("%d bytes, 100%% done, %s %q\n", n, (char *)nullptr);
+```
+
+```console
+C is 52 years old, 34 in hex!
+30 bytes, 100% done, (null) %q
+```
+
+> **Variadic functions** (`...`) use `<stdarg.h>`: `va_list ap; va_start(ap, fmt);`, then `va_arg(ap, int)` for each argument **with the right type**, and `va_end(ap);`. The function can not know how many arguments it received, nor their types: it trusts the format. That is why a wrong `printf("%s", 42)` crashes, and why compilers check printf formats for you (`-Wformat`).
+>
+> **Modern C (C23):** `va_start(ap)` can now be written without the second argument.
+
+@@SOLUTION
+#include <stdarg.h>
+#include <unistd.h>
+
+static int	put_str(const char *s)
+{
+	int	n;
+
+	if (!s)
+		s = "(null)";
+	n = 0;
+	while (s[n])
+		n++;
+	write(1, s, n);
+	return (n);
+}
+
+static int	put_unsigned(unsigned long v, unsigned base)
+{
+	char	buf[24];
+	int		n;
+
+	n = 0;
+	do
+	{
+		buf[sizeof(buf) - 1 - n++] = "0123456789abcdef"[v % base];
+		v /= base;
+	} while (v);
+	write(1, buf + sizeof(buf) - n, n);
+	return (n);
+}
+
+static int	convert(char c, va_list *ap)
+{
+	int	d;
+
+	if (c == 'c')
+	{
+		c = (char)va_arg(*ap, int);
+		write(1, &c, 1);
+		return (1);
+	}
+	if (c == 's')
+		return (put_str(va_arg(*ap, const char *)));
+	if (c == 'd')
+	{
+		d = va_arg(*ap, int);
+		if (d < 0)
+			return (write(1, "-", 1) + put_unsigned(-(long)d, 10));
+		return (put_unsigned(d, 10));
+	}
+	if (c == 'u' || c == 'x')
+		return (put_unsigned(va_arg(*ap, unsigned), c == 'u' ? 10 : 16));
+	if (c == '%')
+		return (write(1, "%", 1));
+	write(1, "%", 1);
+	write(1, &c, 1);
+	return (2);
+}
+
+int	mini_printf(const char *fmt, ...)
+{
+	va_list	ap;
+	int		n;
+
+	va_start(ap, fmt);
+	n = 0;
+	while (*fmt)
+	{
+		if (*fmt == '%' && fmt[1])
+		{
+			n += convert(fmt[1], &ap);
+			fmt += 2;
+		}
+		else
+		{
+			write(1, fmt++, 1);
+			n++;
+		}
+	}
+	va_end(ap);
+	return (n);
+}
+
+@@TEST
+#define TRY(...) do { \
+	char *g__, *e__; int rg__, re__; \
+	CAPTURE(g__, rg__ = mini_printf(__VA_ARGS__)); \
+	CAPTURE(e__, re__ = ref_mini_printf(__VA_ARGS__)); \
+	CHECK_STR(F("mini_printf(%s)", shown), g__, e__); \
+	CHECK_INT(F("mini_printf(%s): return", shown), rg__, re__); \
+	free(g__); free(e__); \
+} while (0)
+
+void piscine_tests(void)
+{
+	const char *shown;
+	shown = "\"hello\"";
+	TRY("hello");
+	shown = "\"\"";
+	TRY("");
+	shown = "\"100%%\"";
+	TRY("100%%");
+	shown = "\"%q and %\"";
+	TRY("%q and %");
+	shown = "\"[%s]\", NULL";
+	TRY("[%s]", (char *)NULL);
+	shown = "\"%d %d %d\", 0, INT_MIN, INT_MAX";
+	TRY("%d %d %d", 0, INT_MIN, INT_MAX);
+	shown = "\"%u %x\", UINT_MAX, UINT_MAX";
+	TRY("%u %x", UINT_MAX, UINT_MAX);
+	for (int k = 0; k < 150; k++)
+	{
+		char s[12];
+		int d = rand() - RAND_MAX / 2, c = rnd(32, 126);
+		unsigned u = (unsigned)rand() * 3u, x = (unsigned)rand();
+		rnd_str(s, rnd(0, 10), ALNUM " ");
+		shown = F("\"%%s|%%c|%%d|%%u|%%x%%%%\", \"%s\", '%c', %d, %u, %u", s, c, d, u, x);
+		TRY("%s|%c|%d|%u|%x%%", s, c, d, u, x);
+		shown = F("\"<%%d><%%s>%%%%%%c\", %d, \"%s\", '%c'", d, s, c);
+		TRY("<%d><%s>%%%c", d, s, c);
+	}
+}
+
+@@EXERCISE vec
+type: function
+allowed: realloc, free
+header: vec.h
+proto: bool vec_push(t_vec *v, int x);
+proto: bool vec_pop(t_vec *v, int *out);
+proto: void vec_free(t_vec *v);
+leaks: yes
+
+@@SUBJECT
+## vec
+
+### Instructions
+
+C arrays have a **fixed size**. Write a **dynamic array** of `int` that grows when needed, with the type given in `vec.h`:
+
+```c
+typedef struct s_vec
+{
+	int		*data;   // the elements (allocated)
+	size_t	len;     // number of elements
+	size_t	cap;     // number of places allocated
+}	t_vec;
+```
+
+A new vector is all zeros: `t_vec v = {};` (`data` is a null pointer, `len` and `cap` are `0`).
+
+- `vec_push` adds `x` at the end. If `len == cap`, it first grows the array with `realloc`: the new `cap` is `4` if `cap` was `0`, else **twice** `cap`. If the allocation fails, the vector does not change and the function returns `false`. Otherwise it returns `true`.
+- `vec_pop` removes the last element and stores it in `*out`, then returns `true`. If the vector is empty, it returns `false` and does not touch `*out`. It never makes `cap` smaller.
+- `vec_free` frees the memory and puts the vector back to all zeros.
+
+### Expected function
+
+```c
+#include "vec.h"
+
+bool vec_push(t_vec *v, int x);
+bool vec_pop(t_vec *v, int *out);
+void vec_free(t_vec *v);
+```
+
+### Usage
+
+```c
+t_vec v = {};
+int x;
+
+for (int i = 1; i <= 5; i++)
+	vec_push(&v, i * 10);
+printf("len %zu cap %zu\n", v.len, v.cap);
+while (vec_pop(&v, &x))
+	printf("%d ", x);
+printf("\nlen %zu cap %zu\n", v.len, v.cap);
+vec_free(&v);
+```
+
+```console
+len 5 cap 8
+50 40 30 20 10
+len 0 cap 8
+```
+
+> **Why double?** If the array grew by 1 each time, `n` pushes would copy the array `n` times: `O(n²)`. Doubling gives an **amortized** `O(1)` push.
+>
+> **The classic `realloc` bug:** `v->data = realloc(v->data, ...)` loses the old memory (a leak) when `realloc` fails and returns `NULL`. Keep the result in another variable first.
+>
+> **Modern C (C23):** `t_vec v = {};` (empty braces) is new in C23. Before, you had to write `= {0}`.
+
+@@SOLUTION
+#include <stdlib.h>
+#include "vec.h"
+
+bool	vec_push(t_vec *v, int x)
+{
+	size_t	cap;
+	int		*data;
+
+	if (v->len == v->cap)
+	{
+		cap = v->cap ? v->cap * 2 : 4;
+		data = realloc(v->data, cap * sizeof(int));
+		if (!data)
+			return (false);
+		v->data = data;
+		v->cap = cap;
+	}
+	v->data[v->len++] = x;
+	return (true);
+}
+
+bool	vec_pop(t_vec *v, int *out)
+{
+	if (v->len == 0)
+		return (false);
+	*out = v->data[--v->len];
+	return (true);
+}
+
+void	vec_free(t_vec *v)
+{
+	free(v->data);
+	*v = (t_vec){};
+}
+
+@@TEST
+for (int k = 0; k < 30; k++)
+{
+	t_vec a = {}, b = {};
+	char log[4000] = "";
+	int ops = rnd(0, 60);
+	for (int i = 0; i < ops; i++)
+	{
+		if (strlen(log) > 3800)
+			strcpy(log, "... ");
+		if (rnd(0, 3))
+		{
+			int x = rnd(-99, 99);
+			sprintf(log + strlen(log), "vec_push(&v, %d); ", x);
+			CHECK_INT(F("%s: return", log), vec_push(&a, x), ref_vec_push(&b, x));
+		}
+		else
+		{
+			int x = 4242, y = 4242;
+			sprintf(log + strlen(log), "vec_pop(&v, &x); ");
+			CHECK_INT(F("%s: return", log), vec_pop(&a, &x), ref_vec_pop(&b, &y));
+			CHECK_INT(F("%s: x", log), x, y);
+		}
+		CHECK_UINT(F("%s: v.len", log), a.len, b.len);
+		CHECK_UINT(F("%s: v.cap", log), a.cap, b.cap);
+		if (a.len && memcmp(a.data, b.data, a.len * sizeof(int)) != 0)
+			piscine_fail(F("%s: v.data", log), show_ints(a.data, a.len), show_ints(b.data, b.len));
+	}
+	vec_free(&a);
+	if (a.data || a.len || a.cap)
+		FAIL("vec_free(&v): the vector is not back to all zeros (data %p, len %zu, cap %zu)", (void *)a.data, a.len, a.cap);
+	ref_vec_free(&b);
+}
+
+@@EXERCISE hash_table
+type: function
+allowed: malloc, free, strcmp, strlen, memcpy
+header: table.h
+proto: bool table_set(t_table *t, const char *key, int value);
+proto: int *table_get(const t_table *t, const char *key);
+proto: bool table_del(t_table *t, const char *key);
+proto: void table_clear(t_table *t);
+leaks: yes
+
+@@SUBJECT
+## hash_table
+
+### Instructions
+
+Write a **hash table** that maps strings to `int`, with the types of `table.h`:
+
+```c
+#define TABLE_SIZE 64
+
+typedef struct s_entry
+{
+	char			*key;    // a copy of the key, allocated by you
+	int				value;
+	struct s_entry	*next;   // next entry in the same bucket
+}	t_entry;
+
+typedef struct s_table
+{
+	t_entry	*buckets[TABLE_SIZE];
+	size_t	count;           // number of keys in the table
+}	t_table;
+```
+
+A new table is all zeros (`t_table t = {};`). A key goes into the bucket `hash(key) % TABLE_SIZE`, and the entries of a bucket form a **linked list**. Use this hash function (from *The C Programming Language*):
+
+```c
+static unsigned int hash(const char *s)
+{
+	unsigned int h = 0;
+	while (*s)
+		h = (unsigned char)*s++ + 31 * h;
+	return (h);
+}
+```
+
+- `table_set`: if `key` is already in the table, replace its value. Otherwise add a new entry with a **copy** of `key`. Return `false` only if an allocation failed.
+- `table_get`: return a **pointer to the value** of `key`, or `nullptr` if `key` is not in the table.
+- `table_del`: remove `key` (free its entry and its copy of the key) and return `true`, or return `false` if it was not there.
+- `table_clear`: free everything; the table is all zeros again.
+- `count` is always the number of keys in the table.
+
+### Expected function
+
+```c
+#include "table.h"
+
+bool table_set(t_table *t, const char *key, int value);
+int  *table_get(const t_table *t, const char *key);
+bool table_del(t_table *t, const char *key);
+void table_clear(t_table *t);
+```
+
+### Usage
+
+```c
+t_table t = {};
+
+table_set(&t, "int", 4);
+table_set(&t, "char", 1);
+table_set(&t, "int", 8);
+printf("%d %zu\n", *table_get(&t, "int"), t.count);
+printf("%s\n", table_get(&t, "long") ? "found" : "not found");
+table_del(&t, "int");
+printf("%s %zu\n", table_get(&t, "int") ? "found" : "not found", t.count);
+table_clear(&t);
+```
+
+```console
+8 2
+not found
+not found 1
+```
+
+> Why copy the key? The caller's string may be a temporary buffer that changes or disappears after the call. The table must **own** its keys, and free them.
+
+@@SOLUTION
+#include <stdlib.h>
+#include <string.h>
+#include "table.h"
+
+static unsigned int	hash(const char *s)
+{
+	unsigned int	h;
+
+	h = 0;
+	while (*s)
+		h = (unsigned char)*s++ + 31 * h;
+	return (h);
+}
+
+static t_entry	*find(const t_table *t, const char *key)
+{
+	for (t_entry *e = t->buckets[hash(key) % TABLE_SIZE]; e; e = e->next)
+		if (strcmp(e->key, key) == 0)
+			return (e);
+	return (nullptr);
+}
+
+bool	table_set(t_table *t, const char *key, int value)
+{
+	t_entry	*e;
+	size_t	len;
+	unsigned int	h;
+
+	e = find(t, key);
+	if (e)
+	{
+		e->value = value;
+		return (true);
+	}
+	e = malloc(sizeof(t_entry));
+	len = strlen(key) + 1;
+	if (e)
+		e->key = malloc(len);
+	if (!e || !e->key)
+	{
+		free(e);
+		return (false);
+	}
+	memcpy(e->key, key, len);
+	e->value = value;
+	h = hash(key) % TABLE_SIZE;
+	e->next = t->buckets[h];
+	t->buckets[h] = e;
+	t->count++;
+	return (true);
+}
+
+int	*table_get(const t_table *t, const char *key)
+{
+	t_entry	*e;
+
+	e = find(t, key);
+	return (e ? &e->value : nullptr);
+}
+
+bool	table_del(t_table *t, const char *key)
+{
+	t_entry	**pp;
+	t_entry	*dead;
+
+	pp = &t->buckets[hash(key) % TABLE_SIZE];
+	while (*pp)
+	{
+		if (strcmp((*pp)->key, key) == 0)
+		{
+			dead = *pp;
+			*pp = dead->next;
+			free(dead->key);
+			free(dead);
+			t->count--;
+			return (true);
+		}
+		pp = &(*pp)->next;
+	}
+	return (false);
+}
+
+void	table_clear(t_table *t)
+{
+	t_entry	*e;
+	t_entry	*next;
+
+	for (int i = 0; i < TABLE_SIZE; i++)
+	{
+		e = t->buckets[i];
+		while (e)
+		{
+			next = e->next;
+			free(e->key);
+			free(e);
+			e = next;
+		}
+	}
+	*t = (t_table){};
+}
+
+@@TEST
+for (int k = 0; k < 20; k++)
+{
+	t_table *a = calloc(1, sizeof(t_table)), *b = calloc(1, sizeof(t_table));
+	char log[4000] = "";
+	int ops = rnd(1, 150);
+	for (int i = 0; i < ops; i++)
+	{
+		char key[8];
+		rnd_str(key, rnd(0, k % 2 ? 2 : 4), k % 2 ? "ab" : "abcdefghij");
+		if (strlen(log) > 3700)
+			strcpy(log, "... ");
+		int op = rnd(0, 5);
+		if (op <= 2)
+		{
+			int v = rnd(-50, 50);
+			sprintf(log + strlen(log), "table_set(&t, \"%s\", %d); ", key, v);
+			CHECK_INT(F("%s: return", log), table_set(a, key, v), ref_table_set(b, key, v));
+		}
+		else if (op <= 4)
+		{
+			sprintf(log + strlen(log), "table_del(&t, \"%s\"); ", key);
+			CHECK_INT(F("%s: return", log), table_del(a, key), ref_table_del(b, key));
+		}
+		else
+		{
+			sprintf(log + strlen(log), "table_get(&t, \"%s\"); ", key);
+			int *g = table_get(a, key), *e = ref_table_get(b, key);
+			if (!g != !e || (g && *g != *e))
+				piscine_fail(F("%s", log), g ? F("pointer to %d", *g) : "NULL", e ? F("pointer to %d", *e) : "NULL");
+		}
+		CHECK_UINT(F("%s: t.count", log), a->count, b->count);
+	}
+	char key[8];
+	for (int i = 0; i < 40; i++)
+	{
+		rnd_str(key, rnd(0, 4), "abcdefghij");
+		int *g = table_get(a, key), *e = ref_table_get(b, key);
+		if (!g != !e || (g && *g != *e))
+			piscine_fail(F("%stable_get(&t, \"%s\")", log, key), g ? F("pointer to %d", *g) : "NULL", e ? F("pointer to %d", *e) : "NULL");
+	}
+	strcpy(key, "x");
+	table_set(a, key, 1);
+	strcpy(key, "y");
+	if (!table_get(a, "x") || table_get(a, "y") == table_get(a, "x"))
+		FAIL("table_set(&t, buf, 1) with buf = \"x\", then buf changed to \"y\": the key \"x\" must still be found (did you copy the key?)");
+	table_clear(a);
+	for (int i = 0; i < TABLE_SIZE; i++)
+		if (a->buckets[i] || a->count)
+			FAIL("table_clear(&t): the table is not back to all zeros");
+	ref_table_clear(b);
+	free(a); free(b);
+}
+
+@@EXERCISE dcl
+type: program
+allowed: printf, malloc, calloc, free, strcmp, strlen, strcpy, strcat, strspn
+
+@@SUBJECT
+## dcl
+
+### Instructions
+
+C declarations can be hard to read: what is `char (*(*x())[])()`? Write a program that **explains a declaration in English**.
+
+The declaration is given as the only argument. It is a **base type** followed by a **declarator**:
+
+- base types: `void char short int long float double bool`
+- declarator grammar (spaces are allowed between tokens):
+
+```text
+declarator:   zero or more '*', then a direct-declarator
+direct-declarator:   name
+                     ( declarator )
+                     direct-declarator ()
+                     direct-declarator [ ]
+                     direct-declarator [ number ]
+```
+
+A name starts with a letter or `_` and continues with letters, digits or `_`. A number is made of digits.
+
+Print the name, `:`, then the description, then the base type, followed by a newline. Read it with the classic rule: start at the name, go **right** as long as you can (`()` and `[]`), then **left** (`*`), and get out of the parentheses.
+
+- `*` is ` pointer to`
+- `()` is ` function returning`
+- `[N]` is ` array[N] of` (and `[]` is ` array[] of`)
+
+Some declarations follow the grammar but are **not valid C**: a function can not return a function or an array, an array can not contain functions, and a variable or array of `void` does not exist. For those, and for anything that does not follow the grammar (or a wrong number of arguments), print `Error` followed by a newline.
+
+### Usage
+
+```console
+$ ./dcl 'char **argv' | cat -e
+argv: pointer to pointer to char$
+$ ./dcl 'int (*daytab)[13]' | cat -e
+daytab: pointer to array[13] of int$
+$ ./dcl 'int *daytab[13]' | cat -e
+daytab: array[13] of pointer to int$
+$ ./dcl 'void (*comp)()' | cat -e
+comp: pointer to function returning void$
+$ ./dcl 'char (*(*x())[])()' | cat -e
+x: function returning pointer to array[] of pointer to function returning char$
+$ ./dcl 'int f()[3]' | cat -e
+Error$
+$ ./dcl 'void v' | cat -e
+Error$
+```
+
+> This program is a classic from *The C Programming Language* (chapter 5). The book's version accepts `int f()()` happily; yours knows the rules of C.
+>
+> **Modern C:** in practice we avoid such declarations with `typedef`: `typedef void (*t_handler)(int);` then `t_handler table[8];`. And since C23, `()` in a declaration means **no parameters**, exactly like `(void)`.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum e_tok { T_NAME, T_PARENS, T_BRACKETS, T_END, T_CHAR };
+
+static const char	*g_s;
+static enum e_tok	g_tok;
+static char			g_c;
+static char			*g_text;
+static char			*g_name;
+static char			*g_out;
+static char			*g_kinds;
+static int			g_nk;
+static bool			g_err;
+
+static void	skip(void)
+{
+	while (*g_s == ' ' || *g_s == '\t')
+		g_s++;
+}
+
+static bool	is_alpha(char c)
+{
+	return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_');
+}
+
+static void	next(void)
+{
+	int	n;
+
+	skip();
+	n = 0;
+	if (*g_s == '\0')
+		g_tok = T_END;
+	else if (*g_s == '(' && g_s[1 + strspn(g_s + 1, " \t")] == ')')
+	{
+		g_s += 1 + strspn(g_s + 1, " \t") + 1;
+		g_tok = T_PARENS;
+	}
+	else if (*g_s == '[')
+	{
+		g_s++;
+		skip();
+		while (*g_s >= '0' && *g_s <= '9')
+			g_text[n++] = *g_s++;
+		g_text[n] = '\0';
+		skip();
+		if (*g_s != ']')
+			g_err = true;
+		else
+			g_s++;
+		g_tok = T_BRACKETS;
+	}
+	else if (is_alpha(*g_s))
+	{
+		while (is_alpha(*g_s) || (*g_s >= '0' && *g_s <= '9'))
+			g_text[n++] = *g_s++;
+		g_text[n] = '\0';
+		g_tok = T_NAME;
+	}
+	else
+	{
+		g_c = *g_s++;
+		g_tok = T_CHAR;
+	}
+}
+
+static void	add(char kind, const char *text)
+{
+	strcat(g_out, text);
+	g_kinds[g_nk++] = kind;
+}
+
+static void	dcl(void);
+
+static void	dirdcl(void)
+{
+	if (g_tok == T_CHAR && g_c == '(')
+	{
+		next();
+		dcl();
+		if (!(g_tok == T_CHAR && g_c == ')'))
+			g_err = true;
+	}
+	else if (g_tok == T_NAME && !g_name[0])
+		strcpy(g_name, g_text);
+	else
+		g_err = true;
+	if (g_err)
+		return ;
+	next();
+	while (!g_err && (g_tok == T_PARENS || g_tok == T_BRACKETS))
+	{
+		if (g_tok == T_PARENS)
+			add('f', " function returning");
+		else
+		{
+			add('a', " array[");
+			strcat(g_out, g_text);
+			strcat(g_out, "] of");
+		}
+		next();
+	}
+}
+
+static void	dcl(void)
+{
+	int	stars;
+
+	stars = 0;
+	while (g_tok == T_CHAR && g_c == '*')
+	{
+		stars++;
+		next();
+	}
+	dirdcl();
+	while (!g_err && stars-- > 0)
+		add('p', " pointer to");
+}
+
+static bool	valid_c(const char *type)
+{
+	for (int i = 0; i + 1 < g_nk; i++)
+	{
+		if (g_kinds[i] == 'f' && (g_kinds[i + 1] == 'f' || g_kinds[i + 1] == 'a'))
+			return (false);
+		if (g_kinds[i] == 'a' && g_kinds[i + 1] == 'f')
+			return (false);
+	}
+	if (strcmp(type, "void") == 0 && (g_nk == 0 || g_kinds[g_nk - 1] == 'a'))
+		return (false);
+	return (true);
+}
+
+int	main(int argc, char **argv)
+{
+	const char	*types[] = {"void", "char", "short", "int", "long", "float", "double", "bool"};
+	char		type[16];
+	size_t		len;
+	bool		ok;
+
+	if (argc != 2)
+		return (printf("Error\n"), 1);
+	len = strlen(argv[1]);
+	g_text = malloc(len + 1);
+	g_name = calloc(len + 1, 1);
+	g_out = calloc(len * 20 + 1, 1);
+	g_kinds = malloc(len + 1);
+	if (!g_text || !g_name || !g_out || !g_kinds)
+		return (1);
+	g_s = argv[1];
+	next();
+	ok = false;
+	for (int i = 0; i < 8 && g_tok == T_NAME; i++)
+		if (strcmp(g_text, types[i]) == 0)
+			ok = true;
+	if (ok && strlen(g_text) < sizeof(type))
+	{
+		strcpy(type, g_text);
+		next();
+		dcl();
+		ok = !g_err && g_tok == T_END && valid_c(type);
+	}
+	if (ok)
+		printf("%s:%s %s\n", g_name, g_out, type);
+	else
+		printf("Error\n");
+	free(g_text);
+	free(g_name);
+	free(g_out);
+	free(g_kinds);
+	return (!ok);
+}
+
+@@TEST
+["char **argv"]
+["int (*daytab)[13]"]
+["int *daytab[13]"]
+["void (*comp)()"]
+["void *comp()"]
+["char (*(*x())[])()"]
+["char (*(*x[3])())[5]"]
+["int f()[3]"]
+["void v"]
+["int x"]
+["int (x)"]
+["double *(*(*fp)(  ) ) [ 4 ]"]
+["int f()()"]
+["int a[3]()"]
+["void *p"]
+["void a[2]"]
+["void (*a[2])()"]
+["bool _ok2"]
+["int"]
+["int ()"]
+["int x y"]
+["int *"]
+["string s"]
+["int (*x"]
+["int x[3"]
+["int x[a]"]
+["int x)"]
+["long **(**f)()"]
+[]
+["int x", "extra"]
+["unsigned int x"]

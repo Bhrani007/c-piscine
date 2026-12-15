@@ -1,0 +1,813 @@
+@@QUEST q08
+title: Structs, enums & headers
+summary: Group data with struct, name it with typedef, list choices with enum.
+
+@@LESSON
+# الكويست 08 — struct و typedef و enum و ملفات الـ header
+
+## struct: تجميع بيانات مع بعض
+```c
+struct s_point
+{
+	int	x;
+	int	y;
+};
+
+struct s_point p;
+p.x = 3;
+p.y = 4;
+```
+
+## typedef: اسم أقصر
+```c
+typedef struct s_point
+{
+	int	x;
+	int	y;
+}	t_point;
+
+t_point p = {3, 4};
+```
+في البسين نستخدم هالتسمية: `s_` للـ struct، و`t_` للنوع (type)، و`e_` للـ enum.
+
+## النقطة `.` والسهم `->`
+```c
+t_point  p;
+t_point *ptr = &p;
+
+p.x = 1;        /* متغير struct عادي */
+ptr->x = 1;     /* مؤشر على struct  ←  نفس (*ptr).x */
+```
+
+## تمرير struct لدالة
+```c
+void move_copy(t_point p)   { p.x++; }    /* يعدل نسخة، والأصل ما يتغير */
+void move_real(t_point *p)  { p->x++; }   /* يعدل الأصل */
+```
+والدالة تقدر ترجع struct كامل:
+```c
+t_point ft_point_new(int x, int y)
+{
+	t_point p;
+	p.x = x;
+	p.y = y;
+	return (p);
+}
+```
+
+## struct داخل struct ومصفوفة structs
+```c
+typedef struct s_rect { t_point pos; int w; int h; } t_rect;
+r.pos.x = 0;
+
+t_student class[30];
+class[2].age = 19;
+```
+
+## enum: أسماء للأرقام
+```c
+typedef enum e_day { MONDAY, TUESDAY, WEDNESDAY } t_day;
+/* MONDAY = 0, TUESDAY = 1, WEDNESDAY = 2 */
+```
+تقدر تستخدمه في `switch`:
+```c
+switch (d)
+{
+	case MONDAY: return ("Monday");
+	default:     return ("Unknown");
+}
+```
+
+## ملفات الـ header (.h)
+الـ header فيه **التعريفات** اللي تحتاجها أكثر من ملف (structs و prototypes):
+```c
+#ifndef FT_STRUCT_H
+# define FT_STRUCT_H
+
+typedef struct s_point { int x; int y; } t_point;
+
+#endif
+```
+الحماية بـ `#ifndef` تمنع إن الملف ينضاف مرتين.
+
+في هالكويست **الـ header موجود عندك** (`ft_struct.h`)، وأنت تسوي له `#include "ft_struct.h"` في ملفك. لا تعيد تعريف الـ structs في ملفك.
+
+## C الحديثة: initializers، union، bit-fields
+**Designated initializers (C99):** تعطي القيم بالاسم، وأي حقل تنساه يصير صفر:
+```c
+t_point p = {.x = 3, .y = 4};
+t_point zero = {};                       // C23: الكل صفر (قبلها {0})
+ft_point_move(&p, 1, 1);
+return ((t_point){.x = x, .y = y});      // compound literal: struct بدون اسم متغير
+```
+
+**`union`:** كل الحقول تتشارك **نفس المكان** في الذاكرة، وحجمه حجم أكبر حقل. تستخدمه لما القيمة تكون نوع واحد من عدة أنواع:
+```c
+typedef enum e_kind { K_INT, K_TEXT } t_kind;
+
+typedef struct s_value
+{
+	t_kind	kind;          // يقول لك أي حقل صالح الحين
+	union
+	{
+		int		i;
+		char	*text;
+	};                     // union بدون اسم (C11)
+}	t_value;
+```
+
+**Bit-fields:** حقول بعدد بِتّات محدد، مفيدة للـ flags:
+```c
+struct s_flags
+{
+	unsigned int	is_dir : 1;
+	unsigned int	mode   : 9;
+};
+```
+
+**تحقق وقت الكومبايل (C11/C23):** `static_assert(sizeof(t_point) == 8);`. وإذا الشرط غلط، الكود ما يتكومبايل أصلاً.
+
+**enum بحجم محدد (C23):** `enum e_day : uint8_t { MON, TUE };`
+
+@@FILE ft_struct.h
+#ifndef FT_STRUCT_H
+# define FT_STRUCT_H
+
+typedef struct s_point
+{
+	int	x;
+	int	y;
+}	t_point;
+
+typedef struct s_rect
+{
+	t_point	pos;
+	int		w;
+	int		h;
+}	t_rect;
+
+typedef struct s_student
+{
+	char	*name;
+	int		age;
+	int		grades[5];
+}	t_student;
+
+typedef enum e_day
+{
+	MONDAY,
+	TUESDAY,
+	WEDNESDAY,
+	THURSDAY,
+	FRIDAY,
+	SATURDAY,
+	SUNDAY
+}	t_day;
+
+typedef struct s_stock_str
+{
+	int		size;
+	char	*str;
+	char	*copy;
+}	t_stock_str;
+
+#endif
+
+@@EXERCISE ft_point_new
+type: function
+allowed:
+header: ft_struct.h
+proto: t_point ft_point_new(int x, int y);
+
+@@SUBJECT
+## ft_point_new
+
+### Instructions
+
+Using the type `t_point` from `ft_struct.h`, write a function that creates and returns a `t_point` with the given coordinates.
+
+```c
+typedef struct s_point
+{
+	int	x;
+	int	y;
+}	t_point;
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+t_point ft_point_new(int x, int y);
+```
+
+### Usage
+
+```c
+t_point p = ft_point_new(3, -4);
+
+printf("(%d, %d)\n", p.x, p.y);
+```
+
+```console
+(3, -4)
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+t_point	ft_point_new(int x, int y)
+{
+	t_point	p;
+
+	p.x = x;
+	p.y = y;
+	return (p);
+}
+
+@@TEST
+for (int i = 0; i < 30; i++)
+{
+	int x = rnd(-1000, 1000), y = rnd(-1000, 1000);
+	t_point p = ft_point_new(x, y);
+	CHECK_INT(F("ft_point_new(%d, %d).x", x, y), p.x, x);
+	CHECK_INT(F("ft_point_new(%d, %d).y", x, y), p.y, y);
+}
+
+@@EXERCISE ft_point_move
+type: function
+allowed:
+header: ft_struct.h
+proto: void ft_point_move(t_point *p, int dx, int dy);
+
+@@SUBJECT
+## ft_point_move
+
+### Instructions
+
+Write a function that moves the point pointed by `p` by `dx` horizontally and `dy` vertically.
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+void ft_point_move(t_point *p, int dx, int dy);
+```
+
+### Usage
+
+```c
+t_point p = {1, 1};
+
+ft_point_move(&p, 4, -3);
+printf("(%d, %d)\n", p.x, p.y);
+```
+
+```console
+(5, -2)
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+void	ft_point_move(t_point *p, int dx, int dy)
+{
+	p->x += dx;
+	p->y += dy;
+}
+
+@@TEST
+for (int i = 0; i < 30; i++)
+{
+	int x = rnd(-100, 100), y = rnd(-100, 100), dx = rnd(-50, 50), dy = rnd(-50, 50);
+	t_point p = {x, y};
+	ft_point_move(&p, dx, dy);
+	CHECK_INT(F("p = {%d, %d}; ft_point_move(&p, %d, %d); p.x", x, y, dx, dy), p.x, x + dx);
+	CHECK_INT(F("p = {%d, %d}; ft_point_move(&p, %d, %d); p.y", x, y, dx, dy), p.y, y + dy);
+}
+
+@@EXERCISE ft_manhattan
+type: function
+allowed:
+header: ft_struct.h
+proto: int ft_manhattan(t_point a, t_point b);
+
+@@SUBJECT
+## ft_manhattan
+
+### Instructions
+
+Write a function that returns the **Manhattan distance** between two points: the number of steps needed to go from `a` to `b` moving only horizontally and vertically.
+
+```
+|a.x - b.x| + |a.y - b.y|
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+int ft_manhattan(t_point a, t_point b);
+```
+
+### Usage
+
+```c
+t_point a = {1, 1};
+t_point b = {4, -3};
+
+printf("%d\n", ft_manhattan(a, b));
+```
+
+```console
+7
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+int	ft_manhattan(t_point a, t_point b)
+{
+	int	dx;
+	int	dy;
+
+	dx = a.x - b.x;
+	dy = a.y - b.y;
+	if (dx < 0)
+		dx = -dx;
+	if (dy < 0)
+		dy = -dy;
+	return (dx + dy);
+}
+
+@@TEST
+for (int i = 0; i < 40; i++)
+{
+	t_point a = {rnd(-500, 500), rnd(-500, 500)}, b = {rnd(-500, 500), rnd(-500, 500)};
+	CHECK_INT(F("ft_manhattan({%d, %d}, {%d, %d})", a.x, a.y, b.x, b.y), ft_manhattan(a, b), ref_ft_manhattan(a, b));
+}
+
+@@EXERCISE ft_rect_contains
+type: function
+allowed:
+header: ft_struct.h
+proto: bool ft_rect_contains(t_rect r, t_point p);
+
+@@SUBJECT
+## ft_rect_contains
+
+### Instructions
+
+A `t_rect` has a top-left corner `pos`, a width `w` and a height `h`. It covers the points whose `x` is in `[pos.x, pos.x + w)` and whose `y` is in `[pos.y, pos.y + h)`.
+
+Write a function that returns `1` if the point `p` is inside the rectangle `r`, and `0` otherwise.
+
+```c
+typedef struct s_rect
+{
+	t_point	pos;
+	int		w;
+	int		h;
+}	t_rect;
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+bool ft_rect_contains(t_rect r, t_point p);
+```
+
+### Usage
+
+```c
+t_rect r = {{0, 0}, 3, 2};
+
+printf("%d", ft_rect_contains(r, (t_point){2, 1}));
+printf("%d", ft_rect_contains(r, (t_point){3, 1}));
+printf("%d\n", ft_rect_contains(r, (t_point){0, 0}));
+```
+
+```console
+101
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+bool	ft_rect_contains(t_rect r, t_point p)
+{
+	return (p.x >= r.pos.x && p.x < r.pos.x + r.w
+		&& p.y >= r.pos.y && p.y < r.pos.y + r.h);
+}
+
+@@TEST
+for (int i = 0; i < 200; i++)
+{
+	t_rect r = {{rnd(-5, 5), rnd(-5, 5)}, rnd(0, 6), rnd(0, 6)};
+	t_point p = {rnd(-8, 10), rnd(-8, 10)};
+	CHECK_INT(F("ft_rect_contains({{%d, %d}, %d, %d}, {%d, %d})", r.pos.x, r.pos.y, r.w, r.h, p.x, p.y), ft_rect_contains(r, p), ref_ft_rect_contains(r, p));
+}
+
+@@EXERCISE ft_student_average
+type: function
+allowed:
+header: ft_struct.h
+proto: double ft_student_average(t_student *s);
+
+@@SUBJECT
+## ft_student_average
+
+### Instructions
+
+A `t_student` has a name, an age and **5** grades. Write a function that returns the average of the 5 grades of the student pointed by `s`, as a `double`.
+
+```c
+typedef struct s_student
+{
+	char	*name;
+	int		age;
+	int		grades[5];
+}	t_student;
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+double ft_student_average(t_student *s);
+```
+
+### Usage
+
+```c
+t_student s = {"Sara", 19, {10, 12, 15, 9, 20}};
+
+printf("%.2f\n", ft_student_average(&s));
+```
+
+```console
+13.20
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+double	ft_student_average(t_student *s)
+{
+	int	sum;
+	int	i;
+
+	sum = 0;
+	i = 0;
+	while (i < 5)
+		sum += s->grades[i++];
+	return (sum / 5.0);
+}
+
+@@TEST
+for (int i = 0; i < 30; i++)
+{
+	t_student s = {"x", 20, {rnd(0, 20), rnd(0, 20), rnd(0, 20), rnd(0, 20), rnd(0, 20)}};
+	CHECK_DBL(F("ft_student_average(&{\"x\", 20, %s})", show_ints(s.grades, 5)), ft_student_average(&s), ref_ft_student_average(&s));
+}
+
+@@EXERCISE ft_oldest
+type: function
+allowed:
+header: ft_struct.h
+proto: t_student *ft_oldest(t_student *tab, int n);
+
+@@SUBJECT
+## ft_oldest
+
+### Instructions
+
+Write a function that returns a pointer to the **oldest** student of the array `tab` of `n` students.
+
+- If several students have the same highest age, return the **first** one.
+- If `n` is `0` or less, return `NULL`.
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+t_student *ft_oldest(t_student *tab, int n);
+```
+
+### Usage
+
+```c
+t_student class[3] = {
+	{"Ali", 19, {0}},
+	{"Mariam", 23, {0}},
+	{"Hassan", 23, {0}},
+};
+
+printf("%s\n", ft_oldest(class, 3)->name);
+```
+
+```console
+Mariam
+```
+
+@@SOLUTION
+#include <stddef.h>
+#include "ft_struct.h"
+
+t_student	*ft_oldest(t_student *tab, int n)
+{
+	t_student	*best;
+	int			i;
+
+	if (n <= 0)
+		return (NULL);
+	best = &tab[0];
+	i = 1;
+	while (i < n)
+	{
+		if (tab[i].age > best->age)
+			best = &tab[i];
+		i++;
+	}
+	return (best);
+}
+
+@@TEST
+if (ft_oldest(NULL, 0) != NULL) FAIL("ft_oldest(tab, 0) must return NULL");
+for (int k = 0; k < 30; k++)
+{
+	int n = rnd(1, 12);
+	t_student *tab = malloc(sizeof(t_student) * n);
+	int ages[12];
+	for (int i = 0; i < n; i++)
+	{
+		tab[i].name = "s";
+		tab[i].age = ages[i] = rnd(17, 22);
+	}
+	t_student *g = ft_oldest(tab, n), *e = ref_ft_oldest(tab, n);
+	if (g != e)
+		piscine_fail(F("ft_oldest(students with ages %s, %d)", show_ints(ages, n), n), g ? F("&tab[%d]", (int)(g - tab)) : "NULL", F("&tab[%d]", (int)(e - tab)));
+	free(tab);
+}
+
+@@EXERCISE ft_sort_by_age
+type: function
+allowed:
+header: ft_struct.h
+proto: void ft_sort_by_age(t_student *tab, int n);
+
+@@SUBJECT
+## ft_sort_by_age
+
+### Instructions
+
+Write a function that sorts the array `tab` of `n` students by **ascending age**.
+
+The sort must be **stable**: students with the same age keep their original relative order.
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+void ft_sort_by_age(t_student *tab, int n);
+```
+
+### Usage
+
+```c
+t_student c[4] = {{"Ali", 21, {0}}, {"Noor", 19, {0}}, {"Omar", 21, {0}}, {"Zain", 18, {0}}};
+
+ft_sort_by_age(c, 4);
+for (int i = 0; i < 4; i++)
+	printf("%s %d\n", c[i].name, c[i].age);
+```
+
+```console
+Zain 18
+Noor 19
+Ali 21
+Omar 21
+```
+
+> Hint: swapping two structs is just `t_student tmp = a; a = b; b = tmp;`
+
+@@SOLUTION
+#include "ft_struct.h"
+
+void	ft_sort_by_age(t_student *tab, int n)
+{
+	int			i;
+	int			j;
+	t_student	t;
+
+	i = 1;
+	while (i < n)
+	{
+		t = tab[i];
+		j = i - 1;
+		while (j >= 0 && tab[j].age > t.age)
+		{
+			tab[j + 1] = tab[j];
+			j--;
+		}
+		tab[j + 1] = t;
+		i++;
+	}
+}
+
+@@TEST
+static char *names[] = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"};
+for (int k = 0; k < 40; k++)
+{
+	int n = k < 2 ? k : rnd(2, 16);
+	t_student a[16], b[16];
+	char desc[600] = "{";
+	for (int i = 0; i < n; i++)
+	{
+		a[i].name = names[i];
+		a[i].age = rnd(18, 22);
+		b[i] = a[i];
+		strcat(desc, F("%s{\"%s\", %d}", i ? ", " : "", names[i], a[i].age));
+	}
+	strcat(desc, "}");
+	ft_sort_by_age(a, n);
+	ref_ft_sort_by_age(b, n);
+	for (int i = 0; i < n; i++)
+		if (a[i].name != b[i].name || a[i].age != b[i].age)
+			piscine_fail(F("ft_sort_by_age(%s, %d) — element %d", desc, n, i), F("{\"%s\", %d}", a[i].name, a[i].age), F("{\"%s\", %d}", b[i].name, b[i].age));
+}
+
+@@EXERCISE ft_day_name
+type: function
+allowed:
+header: ft_struct.h
+proto: const char *ft_day_name(t_day day);
+
+@@SUBJECT
+## ft_day_name
+
+### Instructions
+
+Using the enum `t_day` from `ft_struct.h`, write a function that returns the name of the day: `"Monday"`, `"Tuesday"`, `"Wednesday"`, `"Thursday"`, `"Friday"`, `"Saturday"` or `"Sunday"`.
+
+For any other value, return `"Unknown"`.
+
+```c
+typedef enum e_day
+{
+	MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
+}	t_day;
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+const char *ft_day_name(t_day day);
+```
+
+### Usage
+
+```c
+printf("%s\n", ft_day_name(FRIDAY));
+printf("%s\n", ft_day_name((t_day)42));
+```
+
+```console
+Friday
+Unknown
+```
+
+@@SOLUTION
+#include "ft_struct.h"
+
+const char	*ft_day_name(t_day day)
+{
+	static char	*names[] = {"Monday", "Tuesday", "Wednesday", "Thursday",
+		"Friday", "Saturday", "Sunday"};
+
+	if ((int)day < 0 || (int)day > 6)
+		return ("Unknown");
+	return (names[day]);
+}
+
+@@TEST
+for (int d = -2; d <= 9; d++)
+	CHECK_STR(F("ft_day_name(%d)", d), ft_day_name((t_day)d), ref_ft_day_name((t_day)d));
+
+@@EXERCISE ft_strs_to_tab
+type: function
+allowed: malloc, free
+header: ft_struct.h
+proto: t_stock_str *ft_strs_to_tab(int ac, char **av);
+
+@@SUBJECT
+## ft_strs_to_tab
+
+### Instructions
+
+Write a function that takes an array of `ac` strings and returns a newly allocated array of `t_stock_str`, with one element per string:
+
+- `size`: the length of the string,
+- `str`: a pointer to the original string,
+- `copy`: a newly allocated copy of the string.
+
+The array ends with an extra element whose `str` is `NULL` (its other fields are `0`/`NULL`). On allocation failure, return `NULL`.
+
+```c
+typedef struct s_stock_str
+{
+	int		size;
+	char	*str;
+	char	*copy;
+}	t_stock_str;
+```
+
+### Expected function
+
+```c
+#include "ft_struct.h"
+
+t_stock_str *ft_strs_to_tab(int ac, char **av);
+```
+
+### Usage
+
+```c
+char *words[] = {"hello", "C"};
+t_stock_str *t = ft_strs_to_tab(2, words);
+
+for (int i = 0; t[i].str; i++)
+	printf("%d %s %s\n", t[i].size, t[i].str, t[i].copy);
+```
+
+```console
+5 hello hello
+1 C C
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_struct.h"
+
+t_stock_str	*ft_strs_to_tab(int ac, char **av)
+{
+	t_stock_str	*t;
+	int			i;
+	int			l;
+
+	t = malloc(sizeof(t_stock_str) * (ac + 1));
+	if (!t)
+		return (NULL);
+	i = 0;
+	while (i < ac)
+	{
+		l = 0;
+		while (av[i][l])
+			l++;
+		t[i].size = l;
+		t[i].str = av[i];
+		t[i].copy = malloc(l + 1);
+		if (!t[i].copy)
+			return (NULL);
+		l = -1;
+		while (av[i][++l])
+			t[i].copy[l] = av[i][l];
+		t[i].copy[l] = '\0';
+		i++;
+	}
+	t[i].size = 0;
+	t[i].str = NULL;
+	t[i].copy = NULL;
+	return (t);
+}
+
+@@TEST
+for (int k = 0; k < 20; k++)
+{
+	int n = k == 0 ? 0 : rnd(1, 6);
+	char words[6][20], *av[6];
+	for (int i = 0; i < n; i++)
+		av[i] = rnd_str(words[i], rnd(0, 15), ALNUM);
+	t_stock_str *t = ft_strs_to_tab(n, av);
+	if (!t) FAIL("ft_strs_to_tab(%d, ...) returned NULL", n);
+	for (int i = 0; i < n; i++)
+	{
+		CHECK_INT(F("ft_strs_to_tab(...)[%d].size for %s", i, Q(av[i])), t[i].size, (int)strlen(av[i]));
+		if (t[i].str != av[i]) FAIL("ft_strs_to_tab(...)[%d].str must point to the original string av[%d]", i, i);
+		if (t[i].copy == av[i]) FAIL("ft_strs_to_tab(...)[%d].copy must be a NEW string", i);
+		CHECK_STR(F("ft_strs_to_tab(...)[%d].copy", i), t[i].copy, av[i]);
+		free(t[i].copy);
+	}
+	if (t[n].str != NULL) FAIL("ft_strs_to_tab(%d, ...)[%d].str must be NULL (end of array)", n, n);
+	free(t);
+}

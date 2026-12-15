@@ -1,0 +1,569 @@
+@@QUEST q01
+title: Hello, write
+summary: Your first C files: compiling, write(), characters and loops.
+
+@@LESSON
+# الكويست 01 — أول خطوة في C
+
+## ويش هي لغة C؟
+لغة C لغة **مُترجَمة (compiled)**: تكتب الكود في ملف `.c`، والمترجم `gcc` يحوّله لبرنامج تنفيذي يفهمه المعالج مباشرة. ما فيه مفسّر يشغّل الكود سطر سطر مثل Python أو JS.
+
+```c
+#include <unistd.h>
+
+int main(void)
+{
+	write(1, "Hello\n", 6);
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror hello.c -o hello
+$ ./hello
+Hello
+```
+
+- `#include <unistd.h>` يجيب تعريف الدالة `write`.
+- `main` هي نقطة بداية أي برنامج.
+- `return (0)` يعني البرنامج خلص بدون أخطاء.
+- الفلاقات `-Wall -Wextra -Werror` تخلي أي تحذير يصير **خطأ**. نفس قوانين البسين: الكود لازم يكون نظيف.
+
+## الدالة write
+```c
+ssize_t write(int fd, const void *buf, size_t count);
+```
+| المعامل | معناه |
+|---|---|
+| `fd` | وين تكتب: `1` = الشاشة (stdout)، `2` = الأخطاء (stderr) |
+| `buf` | عنوان البيانات اللي تبي تكتبها |
+| `count` | كم بايت |
+
+في هالكويست **ممنوع** `printf`. المسموح بس `write`. ليش؟ لأن `printf` تخبي عنك كل الشغل، وإحنا نبيك تفهم كيف ينطبع الحرف والرقم بنفسك.
+
+## الحروف (char) وجدول ASCII
+`char` بايت واحد، وهو في الحقيقة **رقم**. الحرف `'a'` = 97، و`'0'` = 48، و`'\n'` = 10.
+
+```c
+char c = 'a';
+c = c + 1;          /* c صار 'b' */
+char d = '0' + 7;   /* d صار '7' */
+```
+
+عشان تطبع حرف واحد:
+```c
+write(1, &c, 1);    /* &c = عنوان المتغير c */
+```
+
+## الحلقات (loops)
+```c
+char c = 'a';
+while (c <= 'z')
+{
+	write(1, &c, 1);
+	c++;
+}
+```
+وفيه `for` بعد:
+```c
+for (int i = 0; i < 10; i++)
+	...
+```
+
+## الدوال (functions)
+```c
+void ft_putchar(char c)
+{
+	write(1, &c, 1);
+}
+```
+- `void` يعني الدالة ما ترجع قيمة.
+- البرامج الكبيرة تتقسم لدوال صغيرة، وكل دالة تسوي شي واحد.
+
+## كيف يصحح الموقع تمرينك؟
+1. أغلب التمارين **دوال (function)**: تسلّم ملف فيه الدالة بس، **بدون main**. المصحح يضيف main خاص فيه ويختبر دالتك بقيم كثيرة، بعضها عشوائي.
+2. بعض التمارين **برامج (program)**: هني تكتب `main` بنفسك.
+3. يتم الترجمة بـ `-Wall -Wextra -Werror`، فأي متغير ما استخدمته يطيّح التمرين.
+4. أي دالة مو موجودة في "Allowed functions" يعتبرها المصحح **غش** ويرفض الحل.
+
+## الأرقام السالبة و INT_MIN
+`int` يتسع من `-2147483648` لين `2147483647`. انتبه: لو سويت `-n` على `-2147483648` بيصير overflow، لأن `2147483648` ما يتسع في `int`. هالمشكلة بتواجهك في `ft_putnbr`.
+
+> نصيحة البسين: اقرأ الـ subject مرتين، وجرّب الكود في جهازك بـ main حقك قبل لا تسلّم.
+
+## C الحديثة: أي نسخة من C نتعلم؟
+لغة C تطورت كثير من أول كتاب لها (*The C Programming Language* لـ Kernighan و Ritchie، 1978 ثم 1988):
+
+| السنة | النسخة | أهم شي جابته |
+|---|---|---|
+| 1989 | C89 / ANSI C | أول معيار رسمي، الـ prototypes |
+| 1999 | C99 | تعليقات `//`، `for (int i = 0; ...)`، `bool`، `stdint.h`، `snprintf` |
+| 2011 | C11 | `static_assert`، حذف `gets` نهائياً |
+| 2018 | C17 | تصحيحات |
+| 2024 | **C23** | `bool`/`true`/`false` كلمات محجوزة، `nullptr`، `0b1010`، `1'000'000`، `typeof`، `<stdbit.h>`، `<stdckdint.h>` |
+
+المنصة هذي تصحح بـ **`gcc -std=gnu23 -Wall -Wextra -Werror`**، يعني C23 (هي نفسها اللغة الافتراضية في gcc 15).
+
+**أشياء قديمة تشوفها في الكتب ولا تسويها:**
+- `main()` بدون نوع: لازم تكتب `int main(void)` أو `int main(int argc, char **argv)`.
+- تعريف الدالة على الطريقة القديمة (`int f(a, b) int a, b; { ... }`): انحذف من C23.
+- `int f();` بدون شي بين القوسين كانت تعني "أي عدد من الـ arguments". من C23 صارت تعني **ولا argument**، مثل `(void)`.
+- كل التحذيرات (warnings) أخطاء هنا: التحذير غالباً bug ينتظر.
+
+> **عن الأسلوب:** الحلول المرجعية مكتوبة بأسلوب البسين (المتغيرات في أول الدالة، `return (x);`). هذا مجرد أسلوب، و C الحديثة تسمح تعرّف المتغير وقت ما تحتاجه: `for (int i = 0; i < n; i++)`. المصحح يقبل الاثنين.
+
+@@EXERCISE ft_putchar
+type: function
+allowed: write
+proto: void ft_putchar(char c);
+
+@@SUBJECT
+## ft_putchar
+
+### Instructions
+
+Write a function that displays the character passed as a parameter.
+
+### Expected function
+
+```c
+void ft_putchar(char c);
+```
+
+### Usage
+
+```c
+void ft_putchar(char c);
+
+int main(void)
+{
+	ft_putchar('4');
+	ft_putchar('2');
+	ft_putchar('\n');
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_putchar.c && ./a.out | cat -e
+42$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_putchar(char c)
+{
+	write(1, &c, 1);
+}
+
+@@TEST
+const char *set = PRINTABLE "\n\t";
+for (int i = 0; set[i]; i++)
+	CHECK_OUT(F("ft_putchar(%s)", Q((char[]){set[i], 0})), ft_putchar(set[i]), ref_ft_putchar(set[i]));
+
+@@EXERCISE ft_print_alphabet
+type: function
+allowed: write
+proto: void ft_print_alphabet(void);
+
+@@SUBJECT
+## ft_print_alphabet
+
+### Instructions
+
+Write a function that displays the lowercase alphabet in ascending order, on a single line, followed by a newline.
+
+### Expected function
+
+```c
+void ft_print_alphabet(void);
+```
+
+### Usage
+
+```c
+void ft_print_alphabet(void);
+
+int main(void)
+{
+	ft_print_alphabet();
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_print_alphabet.c && ./a.out | cat -e
+abcdefghijklmnopqrstuvwxyz$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_print_alphabet(void)
+{
+	char	c;
+
+	c = 'a';
+	while (c <= 'z')
+	{
+		write(1, &c, 1);
+		c++;
+	}
+	write(1, "\n", 1);
+}
+
+@@TEST
+CHECK_OUT("ft_print_alphabet()", ft_print_alphabet(), ref_ft_print_alphabet());
+
+@@EXERCISE ft_print_reverse_alphabet
+type: function
+allowed: write
+proto: void ft_print_reverse_alphabet(void);
+
+@@SUBJECT
+## ft_print_reverse_alphabet
+
+### Instructions
+
+Write a function that displays the lowercase alphabet in descending order (from `z` to `a`), on a single line, followed by a newline.
+
+### Expected function
+
+```c
+void ft_print_reverse_alphabet(void);
+```
+
+### Usage
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_print_reverse_alphabet.c && ./a.out | cat -e
+zyxwvutsrqponmlkjihgfedcba$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_print_reverse_alphabet(void)
+{
+	char	c;
+
+	c = 'z';
+	while (c >= 'a')
+	{
+		write(1, &c, 1);
+		c--;
+	}
+	write(1, "\n", 1);
+}
+
+@@TEST
+CHECK_OUT("ft_print_reverse_alphabet()", ft_print_reverse_alphabet(), ref_ft_print_reverse_alphabet());
+
+@@EXERCISE ft_print_numbers
+type: function
+allowed: write
+proto: void ft_print_numbers(void);
+
+@@SUBJECT
+## ft_print_numbers
+
+### Instructions
+
+Write a function that displays all digits from `0` to `9`, on a single line, in ascending order, followed by a newline.
+
+### Expected function
+
+```c
+void ft_print_numbers(void);
+```
+
+### Usage
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_print_numbers.c && ./a.out | cat -e
+0123456789$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_print_numbers(void)
+{
+	char	c;
+
+	c = '0';
+	while (c <= '9')
+	{
+		write(1, &c, 1);
+		c++;
+	}
+	write(1, "\n", 1);
+}
+
+@@TEST
+CHECK_OUT("ft_print_numbers()", ft_print_numbers(), ref_ft_print_numbers());
+
+@@EXERCISE ft_is_negative
+type: function
+allowed: write
+proto: void ft_is_negative(int n);
+
+@@SUBJECT
+## ft_is_negative
+
+### Instructions
+
+Write a function that displays `N` if the integer passed as parameter is negative, and `P` if it is positive or zero. The letter is followed by a newline.
+
+### Expected function
+
+```c
+void ft_is_negative(int n);
+```
+
+### Usage
+
+```c
+void ft_is_negative(int n);
+
+int main(void)
+{
+	ft_is_negative(-12);
+	ft_is_negative(0);
+	ft_is_negative(7);
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_is_negative.c && ./a.out | cat -e
+N$
+P$
+P$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_is_negative(int n)
+{
+	if (n < 0)
+		write(1, "N\n", 2);
+	else
+		write(1, "P\n", 2);
+}
+
+@@TEST
+int fixed[] = {0, 1, -1, 42, -42, INT_MAX, INT_MIN};
+for (int i = 0; i < 7; i++)
+	CHECK_OUT(F("ft_is_negative(%d)", fixed[i]), ft_is_negative(fixed[i]), ref_ft_is_negative(fixed[i]));
+for (int i = 0; i < 20; i++)
+{
+	int n = rnd(-100000, 100000);
+	CHECK_OUT(F("ft_is_negative(%d)", n), ft_is_negative(n), ref_ft_is_negative(n));
+}
+
+@@EXERCISE ft_print_comb
+type: function
+allowed: write
+proto: void ft_print_comb(void);
+
+@@SUBJECT
+## ft_print_comb
+
+### Instructions
+
+Write a function that displays all the different combinations of three **different** digits in ascending order, listed by ascending order.
+
+- `987` is not displayed because `789` is already displayed.
+- `999` is not displayed because the digits are not different.
+- The combinations are separated by `, ` and the line ends with a newline.
+
+### Expected function
+
+```c
+void ft_print_comb(void);
+```
+
+### Usage
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_print_comb.c && ./a.out | cat -e
+012, 013, 014, 015, 016, 017, 018, 019, 023, ..., 689, 789$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_print_comb(void)
+{
+	char	d[3];
+	int		first;
+
+	first = 1;
+	d[0] = '0';
+	while (d[0] <= '7')
+	{
+		d[1] = d[0] + 1;
+		while (d[1] <= '8')
+		{
+			d[2] = d[1] + 1;
+			while (d[2] <= '9')
+			{
+				if (!first)
+					write(1, ", ", 2);
+				first = 0;
+				write(1, d, 3);
+				d[2]++;
+			}
+			d[1]++;
+		}
+		d[0]++;
+	}
+	write(1, "\n", 1);
+}
+
+@@TEST
+CHECK_OUT("ft_print_comb()", ft_print_comb(), ref_ft_print_comb());
+
+@@EXERCISE ft_print_comb2
+type: function
+allowed: write
+proto: void ft_print_comb2(void);
+
+@@SUBJECT
+## ft_print_comb2
+
+### Instructions
+
+Write a function that displays all the different combinations of two two-digit numbers (`XX YY`) between `00` and `99`, where the first number is strictly smaller than the second one, listed by ascending order.
+
+- The combinations are separated by `, ` and the line ends with a newline.
+
+### Expected function
+
+```c
+void ft_print_comb2(void);
+```
+
+### Usage
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_print_comb2.c && ./a.out | cat -e
+00 01, 00 02, 00 03, ..., 00 99, 01 02, ..., 97 99, 98 99$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static void	put2(int n)
+{
+	char	b[2];
+
+	b[0] = '0' + n / 10;
+	b[1] = '0' + n % 10;
+	write(1, b, 2);
+}
+
+void	ft_print_comb2(void)
+{
+	int	a;
+	int	b;
+
+	a = 0;
+	while (a <= 98)
+	{
+		b = a + 1;
+		while (b <= 99)
+		{
+			put2(a);
+			write(1, " ", 1);
+			put2(b);
+			if (!(a == 98 && b == 99))
+				write(1, ", ", 2);
+			b++;
+		}
+		a++;
+	}
+	write(1, "\n", 1);
+}
+
+@@TEST
+CHECK_OUT("ft_print_comb2()", ft_print_comb2(), ref_ft_print_comb2());
+
+@@EXERCISE ft_putnbr
+type: function
+allowed: write
+proto: void ft_putnbr(int nb);
+
+@@SUBJECT
+## ft_putnbr
+
+### Instructions
+
+Write a function that displays the number passed as a parameter. The function must be able to display **all** the possible values of an `int`, including `-2147483648`.
+
+No newline is printed.
+
+### Expected function
+
+```c
+void ft_putnbr(int nb);
+```
+
+### Usage
+
+```c
+void ft_putnbr(int nb);
+
+int main(void)
+{
+	ft_putnbr(42);
+	write(1, "\n", 1);
+	ft_putnbr(-2147483648);
+	write(1, "\n", 1);
+	ft_putnbr(0);
+	write(1, "\n", 1);
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_putnbr.c && ./a.out | cat -e
+42$
+-2147483648$
+0$
+```
+
+> Hint: think about what happens when you write `-nb` and `nb` is `-2147483648`.
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_putnbr(int nb)
+{
+	long	n;
+	char	c;
+
+	n = nb;
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		ft_putnbr(n / 10);
+	c = '0' + n % 10;
+	write(1, &c, 1);
+}
+
+@@TEST
+int fixed[] = {0, 1, -1, 9, 10, -10, 42, 100, -100, 123456789, INT_MAX, INT_MIN, INT_MIN + 1};
+for (int i = 0; i < 13; i++)
+	CHECK_OUT(F("ft_putnbr(%d)", fixed[i]), ft_putnbr(fixed[i]), ref_ft_putnbr(fixed[i]));
+for (int i = 0; i < 50; i++)
+{
+	int n = (int)((unsigned)rand() * 2654435761u);
+	CHECK_OUT(F("ft_putnbr(%d)", n), ft_putnbr(n), ref_ft_putnbr(n));
+}

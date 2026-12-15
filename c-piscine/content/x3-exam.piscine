@@ -1,0 +1,203 @@
+@@POOL exam
+title: Checkpoint exercises
+
+@@EXERCISE edit_distance
+type: function
+allowed: malloc, free
+proto: int edit_distance(const char *source, const char *target);
+
+@@SUBJECT
+## edit_distance
+
+### Instructions
+
+Write a function that returns the **edit distance** (Levenshtein distance) between `source` and `target`: the minimum number of single-character changes (insertions, deletions or substitutions) needed to transform `source` into `target`.
+
+### Example
+
+`"alignment"` → `"assignment"` needs 2 changes:
+
+```console
+alignment
+a l → s        (substitute l by s)
+a s + s        (insert an s)
+assignment
+```
+
+### Expected function
+
+```c
+int edit_distance(const char *source, const char *target);
+```
+
+### Usage
+
+```c
+printf("%d\n", edit_distance("alignment", "assignment"));
+printf("%d\n", edit_distance("kitten", "sitting"));
+printf("%d\n", edit_distance("", "abc"));
+```
+
+```console
+2
+3
+3
+```
+
+> Hint: dynamic programming. `d[i][j]` is the distance between the first `i` characters of `source` and the first `j` characters of `target`.
+
+@@SOLUTION
+#include <stdlib.h>
+
+static int	min3(int a, int b, int c)
+{
+	if (b < a)
+		a = b;
+	if (c < a)
+		a = c;
+	return (a);
+}
+
+int	edit_distance(const char *source, const char *target)
+{
+	int	n;
+	int	m;
+	int	*prev;
+	int	*cur;
+	int	*t;
+	int	i;
+	int	j;
+	int	res;
+
+	n = 0;
+	while (source[n])
+		n++;
+	m = 0;
+	while (target[m])
+		m++;
+	prev = malloc(sizeof(int) * (m + 1));
+	cur = malloc(sizeof(int) * (m + 1));
+	j = -1;
+	while (++j <= m)
+		prev[j] = j;
+	i = 0;
+	while (++i <= n)
+	{
+		cur[0] = i;
+		j = 0;
+		while (++j <= m)
+			cur[j] = min3(prev[j] + 1, cur[j - 1] + 1,
+					prev[j - 1] + (source[i - 1] != target[j - 1]));
+		t = prev;
+		prev = cur;
+		cur = t;
+	}
+	res = prev[m];
+	free(prev);
+	free(cur);
+	return (res);
+}
+
+@@TEST
+char *pairs[][2] = {{"alignment", "assignment"}, {"kitten", "sitting"}, {"", "abc"}, {"abc", ""}, {"", ""}, {"same", "same"}, {"flaw", "lawn"}, {"intention", "execution"}};
+for (int i = 0; i < 8; i++)
+	CHECK_INT(F("edit_distance(%s, %s)", Q(pairs[i][0]), Q(pairs[i][1])), edit_distance(pairs[i][0], pairs[i][1]), ref_edit_distance(pairs[i][0], pairs[i][1]));
+for (int k = 0; k < 60; k++)
+{
+	char a[30], b[30];
+	rnd_str(a, rnd(0, 25), "abc");
+	rnd_str(b, rnd(0, 25), "abc");
+	CHECK_INT(F("edit_distance(%s, %s)", Q(a), Q(b)), edit_distance(a, b), ref_edit_distance(a, b));
+}
+char *big1 = malloc(1501), *big2 = malloc(1501);
+rnd_str(big1, 1500, "ab"); rnd_str(big2, 1500, "ab");
+CHECK_INT("edit_distance(<1500 chars>, <1500 chars>)", edit_distance(big1, big2), ref_edit_distance(big1, big2));
+free(big1); free(big2);
+
+@@EXERCISE to_roman
+type: function
+allowed: malloc
+proto: char *to_roman(unsigned int n);
+
+@@SUBJECT
+## to_roman
+
+### Instructions
+
+Write a function that returns a newly allocated string with the **Roman numeral** of `n`, using the subtractive notation.
+
+| I | V | X | L | C | D | M |
+|---|---|---|---|---|---|---|
+| 1 | 5 | 10 | 50 | 100 | 500 | 1000 |
+
+Subtractive pairs: `IV` = 4, `IX` = 9, `XL` = 40, `XC` = 90, `CD` = 400, `CM` = 900.
+
+`n` is between `1` and `3999`. For `0`, return `"nulla"`.
+
+### Expected function
+
+```c
+char *to_roman(unsigned int n);
+```
+
+### Usage
+
+```c
+printf("%s %s %s %s\n", to_roman(3), to_roman(9), to_roman(1994), to_roman(3999));
+```
+
+```console
+III IX MCMXCIV MMMCMXCIX
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+char	*to_roman(unsigned int n)
+{
+	static const unsigned int	v[] = {1000, 900, 500, 400, 100, 90, 50,
+		40, 10, 9, 5, 4, 1};
+	static const char			*sym[] = {"M", "CM", "D", "CD", "C", "XC",
+		"L", "XL", "X", "IX", "V", "IV", "I"};
+	char						*r;
+	int							k;
+	int							i;
+	const char					*p;
+
+	r = malloc(32);
+	if (!r)
+		return (NULL);
+	if (n == 0)
+	{
+		p = "nulla";
+		k = 0;
+		while (*p)
+			r[k++] = *p++;
+		r[k] = '\0';
+		return (r);
+	}
+	k = 0;
+	i = 0;
+	while (n)
+	{
+		while (n >= v[i])
+		{
+			p = sym[i];
+			while (*p)
+				r[k++] = *p++;
+			n -= v[i];
+		}
+		i++;
+	}
+	r[k] = '\0';
+	return (r);
+}
+
+@@TEST
+for (unsigned n = 0; n <= 3999; n++)
+{
+	char *g = to_roman(n), *e = ref_to_roman(n);
+	CHECK_STR(F("to_roman(%u)", n), g, e);
+	free(g); free(e);
+}
+

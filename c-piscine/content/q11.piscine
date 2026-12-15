@@ -1,0 +1,577 @@
+@@QUEST q11
+title: Bits & raw memory
+summary: Binary, bitwise operators, and the mem* family that works on raw bytes.
+
+@@LESSON
+# الكويست 11 — البِتّات (Bits) والذاكرة الخام
+
+## كل شي في الذاكرة 0 و 1
+البايت = 8 بِت. والرقم `42` في `unsigned char` يصير:
+```
+  128 64 32 16  8  4  2  1
+    0  0  1  0  1  0  1  0    = 32 + 8 + 2 = 42
+```
+
+## العمليات على البِتّات (bitwise)
+| العامل | الاسم | المثال (a=1100, b=1010) |
+|---|---|---|
+| `a & b` | AND | `1000` |
+| `a \| b` | OR | `1110` |
+| `a ^ b` | XOR | `0110` |
+| `~a` | NOT | `0011` (لأول 4 بِت) |
+| `a << 1` | إزاحة لليسار (×2) | `11000` |
+| `a >> 1` | إزاحة لليمين (÷2) | `0110` |
+
+## حيل تحتاجها
+```c
+(n >> i) & 1          /* قيمة البِت رقم i */
+n | (1 << i)          /* تشغيل البِت i */
+n & ~(1 << i)         /* إطفاء البِت i */
+n & (n - 1)           /* يطفي أصغر بِت شغال  →  مفيد لـ is_power_of_2 */
+```
+
+`unsigned char` مهم هني: مع `char` العادي (signed)، الإزاحة لليمين ممكن تدخّل 1 من اليسار.
+
+## طباعة البِتّات
+```c
+int i = 7;
+while (i >= 0)
+{
+	char c = ((octet >> i) & 1) + '0';
+	write(1, &c, 1);
+	i--;
+}
+```
+
+## عائلة mem*
+تشتغل على **بايتات** خام، ما تهتم بـ `'\0'`، وتستخدم `void *`:
+| الدالة | وظيفتها |
+|---|---|
+| `memset(b, c, len)` | تعبي `len` بايت بالقيمة `c` |
+| `memcpy(dst, src, n)` | تنسخ `n` بايت، والمناطق **ما تتداخل** |
+| `memmove(dst, src, n)` | نفسها بس **آمنة لو المناطق تتداخل** |
+| `memcmp(s1, s2, n)` | تقارن `n` بايت |
+
+ما تقدر تقرأ أو تكتب من `void *` مباشرة. حوّله أول لـ `unsigned char *`:
+```c
+void *ft_memset(void *b, int c, size_t len)
+{
+	unsigned char *p = b;
+	while (len--)
+		*p++ = (unsigned char)c;
+	return (b);
+}
+```
+
+## memmove والتداخل
+```
+src:  [A B C D E]
+dst:      [. . . . .]     ← dst بعد src وتتداخل معاه
+```
+لو نسخت من البداية، بتكتب فوق بيانات `src` قبل لا تقرأها. الحل: إذا `dst > src` انسخ **من الآخر للأول**.
+
+## C الحديثة: البِتّات بأمان
+- **استخدم أنواع `<stdint.h>`:** `uint8_t`، `uint16_t`، `uint32_t`، `uint64_t`. حجمها مضمون. أما `int` فهو "16 bit على الأقل" بس، وعمليات الـ shift على الأرقام **بإشارة** ممكن تكون undefined.
+- **الـ shift بعدد أكبر من أو يساوي حجم النوع undefined:** `x << 32` على `uint32_t` ممكن يعطيك `x` نفسه على x86!
+- **C23 تسمح تكتب binary وتفصل الأرقام:** `uint8_t mask = 0b1111'0000;` و `long big = 1'000'000;`.
+- **`<stdbit.h>` (C23)** فيها الدوال اللي كتبتها بإيدك في هالكويست: `stdc_count_ones` (عدد الـ 1)، `stdc_has_single_bit` (power of 2؟)، `stdc_bit_width`، `stdc_leading_zeros`...
+
+**Endianness:** ترتيب بايتات الرقم في الذاكرة. x86 و ARM **little-endian**: الرقم `0x12345678` ينحفظ `78 56 34 12`. أما بروتوكولات الشبكة فـ big-endian.
+
+**لا تقرأ نوع بمؤشر من نوع ثاني:**
+```c
+float f = 1.0f;
+uint32_t bad = *(uint32_t *)&f;          // ✗ يكسر قاعدة strict aliasing، undefined
+uint32_t good;
+memcpy(&good, &f, sizeof good);          // ✓ الكومبايلر يحولها لتعليمة وحدة
+```
+
+@@EXERCISE print_bits
+type: function
+allowed: write
+proto: void print_bits(uint8_t octet);
+
+@@SUBJECT
+## print_bits
+
+### Instructions
+
+Write a function that takes a byte and displays it in binary, **without** a newline. The 8 bits are always displayed, most significant bit first.
+
+### Expected function
+
+```c
+void print_bits(uint8_t octet);
+```
+
+### Usage
+
+```c
+print_bits(2);
+write(1, "\n", 1);
+print_bits(255);
+write(1, "\n", 1);
+```
+
+```console
+00000010
+11111111
+```
+
+@@SOLUTION
+#include <stdint.h>
+#include <unistd.h>
+
+void	print_bits(uint8_t octet)
+{
+	int		i;
+	char	c;
+
+	i = 7;
+	while (i >= 0)
+	{
+		c = ((octet >> i) & 1) + '0';
+		write(1, &c, 1);
+		i--;
+	}
+}
+
+@@TEST
+for (int b = 0; b < 256; b++)
+	CHECK_OUT(F("print_bits(%d)", b), print_bits((unsigned char)b), ref_print_bits((unsigned char)b));
+
+@@EXERCISE reverse_bits
+type: function
+allowed:
+proto: uint8_t reverse_bits(uint8_t octet);
+
+@@SUBJECT
+## reverse_bits
+
+### Instructions
+
+Write a function that takes a byte, reverses the order of its bits (the first bit becomes the last), and returns the result.
+
+### Expected function
+
+```c
+uint8_t reverse_bits(uint8_t octet);
+```
+
+### Usage
+
+```console
+  0010  0110        (38)
+     ||
+     \/
+  0110  0100        (100)
+```
+
+@@SOLUTION
+#include <stdint.h>
+
+uint8_t	reverse_bits(uint8_t octet)
+{
+	unsigned char	r;
+	int				i;
+
+	r = 0;
+	i = 0;
+	while (i < 8)
+	{
+		r = (r << 1) | ((octet >> i) & 1);
+		i++;
+	}
+	return (r);
+}
+
+@@TEST
+for (int b = 0; b < 256; b++)
+	CHECK_INT(F("reverse_bits(%d)", b), reverse_bits((unsigned char)b), ref_reverse_bits((unsigned char)b));
+
+@@EXERCISE swap_bits
+type: function
+allowed:
+proto: uint8_t swap_bits(uint8_t octet);
+
+@@SUBJECT
+## swap_bits
+
+### Instructions
+
+Write a function that takes a byte, swaps its two halves (the 4 high bits and the 4 low bits), and returns the result.
+
+### Expected function
+
+```c
+uint8_t swap_bits(uint8_t octet);
+```
+
+### Usage
+
+```console
+  0100 | 0001        (65)
+      \ /
+      / \
+  0001 | 0100        (20)
+```
+
+@@SOLUTION
+#include <stdint.h>
+
+uint8_t	swap_bits(uint8_t octet)
+{
+	return ((octet >> 4) | (octet << 4));
+}
+
+@@TEST
+for (int b = 0; b < 256; b++)
+	CHECK_INT(F("swap_bits(%d)", b), swap_bits((unsigned char)b), ref_swap_bits((unsigned char)b));
+
+@@EXERCISE is_power_of_2
+type: function
+allowed:
+proto: bool is_power_of_2(uint32_t n);
+
+@@SUBJECT
+## is_power_of_2
+
+### Instructions
+
+Write a function that returns `1` if `n` is a power of 2 (`1, 2, 4, 8, 16, ...`), and `0` otherwise.
+
+`0` is not a power of 2.
+
+### Expected function
+
+```c
+bool is_power_of_2(uint32_t n);
+```
+
+### Usage
+
+```c
+printf("%d %d %d %d\n", is_power_of_2(1), is_power_of_2(64), is_power_of_2(96), is_power_of_2(0));
+```
+
+```console
+1 1 0 0
+```
+
+@@SOLUTION
+#include <stdint.h>
+
+bool	is_power_of_2(uint32_t n)
+{
+	return (n != 0 && (n & (n - 1)) == 0);
+}
+
+@@TEST
+unsigned fixed[] = {0, 1, 2, 3, 4, 6, 64, 96, 1024, 2147483648u, 4294967295u, 2147483647u};
+for (int i = 0; i < 12; i++)
+	CHECK_INT(F("is_power_of_2(%u)", fixed[i]), is_power_of_2(fixed[i]), ref_is_power_of_2(fixed[i]));
+for (int i = 0; i < 32; i++)
+{
+	CHECK_INT(F("is_power_of_2(%u)", 1u << i), is_power_of_2(1u << i), 1);
+	unsigned r = (unsigned)rand();
+	CHECK_INT(F("is_power_of_2(%u)", r), is_power_of_2(r), ref_is_power_of_2(r));
+}
+
+@@EXERCISE ft_count_bits
+type: function
+allowed:
+proto: int ft_count_bits(uint32_t n);
+
+@@SUBJECT
+## ft_count_bits
+
+### Instructions
+
+Write a function that returns the number of bits set to `1` in `n`.
+
+### Expected function
+
+```c
+int ft_count_bits(uint32_t n);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_count_bits(0));
+printf("%d\n", ft_count_bits(42));
+printf("%d\n", ft_count_bits(4294967295u));
+```
+
+```console
+0
+3
+32
+```
+
+@@SOLUTION
+#include <stdint.h>
+
+int	ft_count_bits(uint32_t n)
+{
+	int	c;
+
+	c = 0;
+	while (n)
+	{
+		c += n & 1;
+		n >>= 1;
+	}
+	return (c);
+}
+
+@@TEST
+unsigned fixed[] = {0, 1, 42, 255, 4294967295u, 2147483648u};
+for (int i = 0; i < 6; i++)
+	CHECK_INT(F("ft_count_bits(%u)", fixed[i]), ft_count_bits(fixed[i]), ref_ft_count_bits(fixed[i]));
+for (int i = 0; i < 60; i++)
+{
+	unsigned r = (unsigned)rand() * 2654435761u;
+	CHECK_INT(F("ft_count_bits(%u)", r), ft_count_bits(r), ref_ft_count_bits(r));
+}
+
+@@EXERCISE ft_memset
+type: function
+allowed:
+proto: void *ft_memset(void *b, int c, size_t len);
+
+@@SUBJECT
+## ft_memset
+
+### Instructions
+
+Reproduce the behavior of `memset` (`man memset`): write `len` bytes of value `c` (converted to `unsigned char`) into the memory pointed by `b`. Return `b`.
+
+### Expected function
+
+```c
+void *ft_memset(void *b, int c, size_t len);
+```
+
+### Usage
+
+```c
+char s[10] = "abcdefghi";
+
+ft_memset(s + 2, '*', 4);
+printf("%s\n", s);
+```
+
+```console
+ab****ghi
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+void	*ft_memset(void *b, int c, size_t len)
+{
+	unsigned char	*p;
+
+	p = b;
+	while (len--)
+		*p++ = (unsigned char)c;
+	return (b);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	unsigned char a[64], e[64];
+	for (int i = 0; i < 64; i++) a[i] = e[i] = (unsigned char)rnd(0, 255);
+	int off = rnd(0, 20), c = rnd(-300, 300);
+	unsigned long len = (unsigned long)rnd(0, 40);
+	void *r = ft_memset(a + off, c, len);
+	memset(e + off, c, len);
+	if (r != a + off) FAIL("ft_memset must return b");
+	if (memcmp(a, e, 64)) FAIL("ft_memset(buf + %d, %d, %lu): memory content is wrong", off, c, len);
+}
+
+@@EXERCISE ft_memcpy
+type: function
+allowed:
+proto: void *ft_memcpy(void *dst, const void *src, size_t n);
+
+@@SUBJECT
+## ft_memcpy
+
+### Instructions
+
+Reproduce the behavior of `memcpy` (`man memcpy`): copy `n` bytes from `src` to `dst`. The two memory areas do not overlap. Return `dst`.
+
+Unlike string functions, `memcpy` does **not** stop at `'\0'`.
+
+### Expected function
+
+```c
+void *ft_memcpy(void *dst, const void *src, size_t n);
+```
+
+### Usage
+
+```c
+int a[3] = {1, 2, 3};
+int b[3];
+
+ft_memcpy(b, a, sizeof(a));
+/* b = {1, 2, 3} */
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+void	*ft_memcpy(void *dst, const void *src, size_t n)
+{
+	unsigned char		*d;
+	const unsigned char	*s;
+
+	d = dst;
+	s = src;
+	while (n--)
+		*d++ = *s++;
+	return (dst);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	unsigned char src[64], a[64], e[64];
+	for (int i = 0; i < 64; i++) { src[i] = (unsigned char)rnd(0, 3) * 80; a[i] = e[i] = 7; }
+	unsigned long n = (unsigned long)rnd(0, 64);
+	void *r = ft_memcpy(a, src, n);
+	memcpy(e, src, n);
+	if (r != a) FAIL("ft_memcpy must return dst");
+	if (memcmp(a, e, 64)) FAIL("ft_memcpy(dst, src, %lu): memory content is wrong (remember: do not stop at 0 bytes)", n);
+}
+
+@@EXERCISE ft_memmove
+type: function
+allowed:
+proto: void *ft_memmove(void *dst, const void *src, size_t len);
+
+@@SUBJECT
+## ft_memmove
+
+### Instructions
+
+Reproduce the behavior of `memmove` (`man memmove`): copy `len` bytes from `src` to `dst`. The two areas **may overlap**: the copy must work as if the bytes were first copied to a temporary buffer. Return `dst`.
+
+You may not allocate memory.
+
+### Expected function
+
+```c
+void *ft_memmove(void *dst, const void *src, size_t len);
+```
+
+### Usage
+
+```c
+char s[] = "123456789";
+
+ft_memmove(s + 2, s, 5);
+printf("%s\n", s);
+```
+
+```console
+121234589
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+void	*ft_memmove(void *dst, const void *src, size_t len)
+{
+	unsigned char		*d;
+	const unsigned char	*s;
+
+	d = dst;
+	s = src;
+	if (d == s || len == 0)
+		return (dst);
+	if (d < s)
+		while (len--)
+			*d++ = *s++;
+	else
+		while (len--)
+			d[len] = s[len];
+	return (dst);
+}
+
+@@TEST
+for (int k = 0; k < 80; k++)
+{
+	char a[64], e[64];
+	for (int i = 0; i < 64; i++) a[i] = e[i] = 'A' + i % 26;
+	int so = rnd(0, 30), d = rnd(0, 30);
+	unsigned long len = (unsigned long)rnd(0, 30);
+	void *r = ft_memmove(a + d, a + so, len);
+	memmove(e + d, e + so, len);
+	if (r != a + d) FAIL("ft_memmove must return dst");
+	if (memcmp(a, e, 64))
+		piscine_fail(F("buf = \"ABCDEFGHIJ...\"; ft_memmove(buf + %d, buf + %d, %lu)", d, so, len), Q(F("%.60s", a)), Q(F("%.60s", e)));
+}
+
+@@EXERCISE ft_memcmp
+type: function
+allowed:
+proto: int ft_memcmp(const void *s1, const void *s2, size_t n);
+
+@@SUBJECT
+## ft_memcmp
+
+### Instructions
+
+Reproduce the behavior of `memcmp` (`man memcmp`): compare the first `n` bytes of `s1` and `s2` (as `unsigned char`). Return the difference between the first two different bytes, or `0` if they are all equal.
+
+### Expected function
+
+```c
+int ft_memcmp(const void *s1, const void *s2, size_t n);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_memcmp("ab\0c", "ab\0d", 4) < 0);
+printf("%d\n", ft_memcmp("abc", "abd", 2));
+```
+
+```console
+1
+0
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+int	ft_memcmp(const void *s1, const void *s2, size_t n)
+{
+	const unsigned char	*a;
+	const unsigned char	*b;
+
+	a = s1;
+	b = s2;
+	while (n--)
+	{
+		if (*a != *b)
+			return (*a - *b);
+		a++;
+		b++;
+	}
+	return (0);
+}
+
+@@TEST
+for (int k = 0; k < 100; k++)
+{
+	unsigned char a[10], b[10];
+	for (int i = 0; i < 10; i++) { a[i] = (unsigned char)(rnd(0, 1) * 200); b[i] = rnd(0, 4) ? a[i] : (unsigned char)(rnd(0, 1) * 200); }
+	unsigned long n = (unsigned long)rnd(0, 10);
+	CHECK_SIGN(F("ft_memcmp(%s, %s, %lu)", show_ints((int[]){a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]}, 10), show_ints((int[]){b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9]}, 10), n), ft_memcmp(a, b, n), memcmp(a, b, n));
+}

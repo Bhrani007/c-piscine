@@ -1,0 +1,681 @@
+@@QUEST q06
+title: Programs: argc & argv
+summary: Real programs that read their command-line arguments.
+
+@@LESSON
+# الكويست 06 — البرامج و argc / argv
+
+## main الحقيقية
+```c
+int main(int argc, char **argv)
+```
+- `argc` = عدد الكلمات في سطر الأوامر، **مع** اسم البرنامج.
+- `argv` = مصفوفة نصوص. `argv[0]` اسم البرنامج، و`argv[argc]` دايماً `NULL`.
+
+```console
+$ ./a.out hello "C piscine" 42
+```
+```
+argc = 4
+argv[0] = "./a.out"
+argv[1] = "hello"
+argv[2] = "C piscine"     ← علامات التنصيص تخلي المسافة جزء من الكلمة
+argv[3] = "42"            ← نص! مو رقم
+```
+
+## قوالب تتكرر كثير في البسين
+**"إذا عدد الـ arguments غلط، اطبع سطر جديد بس":**
+```c
+int main(int argc, char **argv)
+{
+	if (argc != 2)
+	{
+		write(1, "\n", 1);
+		return (0);
+	}
+	/* الشغل على argv[1] */
+	write(1, "\n", 1);
+	return (0);
+}
+```
+
+**المرور على كل الـ arguments:**
+```c
+int i = 1;
+while (i < argc)
+{
+	ft_putstr(argv[i]);
+	write(1, "\n", 1);
+	i++;
+}
+```
+
+## ترتيب نصوص
+عشان ترتب `argv`، تقارنها بـ `ft_strcmp` وتبدّل **المؤشرات** (مو النصوص نفسها):
+```c
+char *tmp = argv[i];
+argv[i] = argv[j];
+argv[j] = tmp;
+```
+
+## كيف يصحح الموقع البرامج؟
+المصحح يشغّل برنامجك وبرنامج المرجع بنفس الـ arguments، ويقارن المخرجات حرف بحرف. الخطأ يطلع لك بهالشكل:
+```console
+$ ./first_word "  hello world" | cat -e
+--- got:
+hello $
+--- expected:
+hello$
+```
+`cat -e` يحط `$` في آخر كل سطر، عشان تشوف المسافات الزايدة والأسطر الناقصة.
+
+## التحقق من الأخطاء
+برنامج مثل `do_op` يستقبل أرقام كنصوص، فتحولها بـ `ft_atoi`. وفكّر دايماً في الحالات الحساسة: **القسمة على صفر**، وعامل (operator) غير معروف، وعدد arguments غلط.
+
+## المدخلات القياسية (stdin) والـ filters
+كل برنامج يبدأ ومعه 3 قنوات مفتوحة:
+
+| القناة | رقمها (fd) | في stdio |
+|---|---|---|
+| المدخل القياسي | 0 | `stdin` |
+| المخرج القياسي | 1 | `stdout` |
+| مخرج الأخطاء | 2 | `stderr` |
+
+الـ **filter** برنامج يقرأ من `stdin` لين النهاية (EOF)، ويكتب النتيجة في `stdout`. هذي فلسفة Unix: برامج صغيرة تربطها مع بعض بالـ pipe `|`:
+```console
+$ printf 'hello world\n' | ./my_filter
+$ ./my_filter < file.txt
+$ cat *.c | ./strip_comments | ./mini_wc
+```
+
+الحلقة الكلاسيكية من الفصل الأول في كتاب K&R:
+```c
+#include <stdio.h>
+
+int main(void)
+{
+	int c;                          // int مو char!
+
+	while ((c = getchar()) != EOF)
+		putchar(c);
+	return (0);
+}
+```
+> **ليش `int c`؟** `getchar` ترجع أي بايت من 0 إلى 255، **أو** `EOF` (عادة `-1`). يعني 257 قيمة ممكنة، وما تدخل كلها في `char`. وإذا خزنتها في `char`، بايت `0xFF` يصير مثل `EOF` (أو العكس، حسب الجهاز).
+
+بالـ `read` (بدون stdio):
+```c
+char buf[4096];
+ssize_t n;
+while ((n = read(0, buf, sizeof buf)) > 0)
+	write(1, buf, n);
+```
+
+**الأخطاء تروح لـ `stderr`:** `write(2, "Error\n", 6);` أو `fprintf(stderr, ...)`. وبرنامج فشل يرجّع رقم غير الصفر: `return (1);` أو `return (EXIT_FAILURE);`. (أسئلة البسين تطلب منك تطبع `Error` على stdout عشان تنقارن، بس في البرامج الحقيقية مكانها stderr.)
+
+@@EXERCISE print_program_name
+type: program
+allowed: write
+
+@@SUBJECT
+## print_program_name
+
+### Instructions
+
+Write a **program** that displays its own name (exactly as it was typed to run it), followed by a newline.
+
+### Usage
+
+```console
+$ gcc -Wall -Wextra -Werror print_program_name.c -o print_program_name
+$ ./print_program_name | cat -e
+./print_program_name$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+int	main(int argc, char **argv)
+{
+	int	i;
+
+	(void)argc;
+	i = 0;
+	while (argv[0][i])
+		i++;
+	write(1, argv[0], i);
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["ignored", "args"]
+
+@@EXERCISE print_params
+type: program
+allowed: write
+
+@@SUBJECT
+## print_params
+
+### Instructions
+
+Write a **program** that displays its arguments, one per line, in the order they were given. The program name is not displayed.
+
+### Usage
+
+```console
+$ ./print_params test1 "test 2" test3 | cat -e
+test1$
+test 2$
+test3$
+$ ./print_params | cat -e
+$
+```
+
+> Without arguments, the program displays nothing.
+
+@@SOLUTION
+#include <unistd.h>
+
+static void	putstr(char *s)
+{
+	while (*s)
+		write(1, s++, 1);
+}
+
+int	main(int argc, char **argv)
+{
+	int	i;
+
+	i = 1;
+	while (i < argc)
+	{
+		putstr(argv[i++]);
+		write(1, "\n", 1);
+	}
+	return (0);
+}
+
+@@TEST
+[]
+["a"]
+["test1", "test 2", "test3"]
+["", "x", ""]
+["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+
+@@EXERCISE rev_params
+type: program
+allowed: write
+
+@@SUBJECT
+## rev_params
+
+### Instructions
+
+Write a **program** that displays its arguments in **reverse** order, one per line. The program name is not displayed.
+
+### Usage
+
+```console
+$ ./rev_params one two three | cat -e
+three$
+two$
+one$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static void	putstr(char *s)
+{
+	while (*s)
+		write(1, s++, 1);
+}
+
+int	main(int argc, char **argv)
+{
+	while (--argc > 0)
+	{
+		putstr(argv[argc]);
+		write(1, "\n", 1);
+	}
+	return (0);
+}
+
+@@TEST
+[]
+["a"]
+["one", "two", "three"]
+["x y", "", "z"]
+
+@@EXERCISE sort_params
+type: program
+allowed: write
+
+@@SUBJECT
+## sort_params
+
+### Instructions
+
+Write a **program** that displays its arguments sorted in **ASCII order**, one per line. The program name is not displayed.
+
+### Usage
+
+```console
+$ ./sort_params pear Apple banana 42 apple | cat -e
+42$
+Apple$
+apple$
+banana$
+pear$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static int	cmp(char *a, char *b)
+{
+	while (*a && *a == *b)
+	{
+		a++;
+		b++;
+	}
+	return ((unsigned char)*a - (unsigned char)*b);
+}
+
+int	main(int argc, char **argv)
+{
+	int		i;
+	int		j;
+	char	*t;
+
+	i = 1;
+	while (i < argc)
+	{
+		j = i + 1;
+		while (j < argc)
+		{
+			if (cmp(argv[i], argv[j]) > 0)
+			{
+				t = argv[i];
+				argv[i] = argv[j];
+				argv[j] = t;
+			}
+			j++;
+		}
+		i++;
+	}
+	i = 1;
+	while (i < argc)
+	{
+		j = 0;
+		while (argv[i][j])
+			j++;
+		write(1, argv[i++], j);
+		write(1, "\n", 1);
+	}
+	return (0);
+}
+
+@@TEST
+[]
+["one"]
+["pear", "Apple", "banana", "42", "apple"]
+["b", "a", "b", "a", "", "ab", "aa"]
+["zeta", "Zeta", "~", " space", "9"]
+
+@@EXERCISE first_word
+type: program
+allowed: write
+
+@@SUBJECT
+## first_word
+
+### Instructions
+
+Write a **program** that takes a string and displays its **first word**, followed by a newline.
+
+- A word is a section of the string delimited by spaces/tabs or by the start/end of the string.
+- If the number of arguments is not `1`, or there are no words, the program displays a newline.
+
+### Usage
+
+```console
+$ ./first_word "FOR PONY" | cat -e
+FOR$
+$ ./first_word "   this        ...    is sparta, then again, maybe    not" | cat -e
+this$
+$ ./first_word "   " | cat -e
+$
+$ ./first_word "a" "b" | cat -e
+$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+int	main(int argc, char **argv)
+{
+	char	*s;
+
+	if (argc == 2)
+	{
+		s = argv[1];
+		while (*s == ' ' || *s == '\t')
+			s++;
+		while (*s && *s != ' ' && *s != '\t')
+			write(1, s++, 1);
+	}
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["FOR PONY"]
+["   this        ...    is sparta, then again, maybe    not"]
+["   "]
+[""]
+["a", "b"]
+["\t\tword\tafter"]
+["single"]
+
+@@EXERCISE rot_13
+type: program
+allowed: write
+
+@@SUBJECT
+## rot_13
+
+### Instructions
+
+Write a **program** that takes a string and displays it, replacing each of its letters by the letter **13** spaces ahead in alphabetical order (wrapping around `z` to `a`). Case is kept; other characters are unchanged.
+
+If the number of arguments is not `1`, display only a newline.
+
+### Usage
+
+```console
+$ ./rot_13 "abc" | cat -e
+nop$
+$ ./rot_13 "My horse is Amazing." | cat -e
+Zl ubefr vf Nznmvat.$
+$ ./rot_13 | cat -e
+$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+int	main(int argc, char **argv)
+{
+	char	*s;
+	char	c;
+
+	if (argc == 2)
+	{
+		s = argv[1];
+		while (*s)
+		{
+			c = *s++;
+			if (c >= 'a' && c <= 'z')
+				c = (c - 'a' + 13) % 26 + 'a';
+			else if (c >= 'A' && c <= 'Z')
+				c = (c - 'A' + 13) % 26 + 'A';
+			write(1, &c, 1);
+		}
+	}
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["abc"]
+["My horse is Amazing."]
+["AkjhZ zLKIJz , 23y "]
+["zZ mM nN"]
+["a", "b"]
+
+@@EXERCISE repeat_alpha
+type: program
+allowed: write
+
+@@SUBJECT
+## repeat_alpha
+
+### Instructions
+
+Write a **program** that takes a string and displays it, repeating each alphabetical character as many times as its position in the alphabet (`a` = 1, `b` = 2, ...). Case is kept; other characters are displayed once.
+
+If the number of arguments is not `1`, display only a newline.
+
+### Usage
+
+```console
+$ ./repeat_alpha "abc" | cat -e
+abbccc$
+$ ./repeat_alpha "Alex." | cat -e
+Alllllllllllleeeeexxxxxxxxxxxxxxxxxxxxxxxx.$
+$ ./repeat_alpha | cat -e
+$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+int	main(int argc, char **argv)
+{
+	char	*s;
+	int		n;
+
+	if (argc == 2)
+	{
+		s = argv[1];
+		while (*s)
+		{
+			n = 1;
+			if (*s >= 'a' && *s <= 'z')
+				n = *s - 'a' + 1;
+			else if (*s >= 'A' && *s <= 'Z')
+				n = *s - 'A' + 1;
+			while (n--)
+				write(1, s, 1);
+			s++;
+		}
+	}
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["abc"]
+["Alex."]
+["abacadaba 42"]
+["zZ"]
+["x", "y"]
+
+@@EXERCISE search_and_replace
+type: program
+allowed: write
+
+@@SUBJECT
+## search_and_replace
+
+### Instructions
+
+Write a **program** that takes 3 arguments: a string, a character to find, and a character to replace it with. It displays the string with every occurrence of the second argument replaced by the third, followed by a newline.
+
+If the number of arguments is not `3`, or the 2nd or 3rd argument is not exactly **one** character, display only a newline.
+
+### Usage
+
+```console
+$ ./search_and_replace "Papache est un sabre" "a" "o" | cat -e
+Popoche est un sobre$
+$ ./search_and_replace "zaz" "art" "zul" | cat -e
+$
+$ ./search_and_replace "ZoZ eT Dovid oiME le METol." "o" "a" | cat -e
+ZaZ eT David aiME le METal.$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+int	main(int argc, char **argv)
+{
+	char	*s;
+
+	if (argc == 4 && argv[2][0] && !argv[2][1] && argv[3][0] && !argv[3][1])
+	{
+		s = argv[1];
+		while (*s)
+		{
+			if (*s == argv[2][0])
+				write(1, &argv[3][0], 1);
+			else
+				write(1, s, 1);
+			s++;
+		}
+	}
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["Papache est un sabre", "a", "o"]
+["zaz", "art", "zul"]
+["zaz", "r", "u"]
+["ZoZ eT Dovid oiME le METol.", "o", "a"]
+["abc", "", "x"]
+["abc", "a"]
+["aaa", "a", "a"]
+
+@@EXERCISE do_op
+type: program
+allowed: write
+
+@@SUBJECT
+## do_op
+
+### Instructions
+
+Write a **program** called `do_op` that takes 3 arguments: `number operator number`.
+
+- The operator is one of `+`, `-`, `*`, `/`, `%`.
+- The numbers are read like `ft_atoi` does (so `"12abc"` is `12` and `"abc"` is `0`).
+- Display the result followed by a newline.
+- If the operator is not one of the five above, display `0`.
+- Division by zero displays `Stop : division by zero`.
+- Modulo by zero displays `Stop : modulo by zero`.
+- If the number of arguments is not `3`, display nothing.
+
+The values stay inside the `int` range.
+
+### Usage
+
+```console
+$ ./do_op 42 "+" 21 | cat -e
+63$
+$ ./do_op 1 "p" 1 | cat -e
+0$
+$ ./do_op 1 "/" 0 | cat -e
+Stop : division by zero$
+$ ./do_op "-7" "%" 3 | cat -e
+-1$
+$ ./do_op 1 | cat -e
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static int	atoi_(char *s)
+{
+	int	sign;
+	int	r;
+
+	while (*s == ' ' || (*s >= '\t' && *s <= '\r'))
+		s++;
+	sign = 1;
+	while (*s == '+' || *s == '-')
+		if (*s++ == '-')
+			sign = -sign;
+	r = 0;
+	while (*s >= '0' && *s <= '9')
+		r = r * 10 + (*s++ - '0');
+	return (r * sign);
+}
+
+static void	putnbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		putnbr(n / 10);
+	c = '0' + n % 10;
+	write(1, &c, 1);
+}
+
+static void	putstr(char *s)
+{
+	while (*s)
+		write(1, s++, 1);
+}
+
+int	main(int argc, char **argv)
+{
+	int		a;
+	int		b;
+	char	op;
+
+	if (argc != 4)
+		return (0);
+	a = atoi_(argv[1]);
+	b = atoi_(argv[3]);
+	op = argv[2][0];
+	if (argv[2][0] == '\0' || argv[2][1] != '\0')
+		op = '?';
+	if (op == '/' && b == 0)
+		putstr("Stop : division by zero");
+	else if (op == '%' && b == 0)
+		putstr("Stop : modulo by zero");
+	else if (op == '+')
+		putnbr((long)a + b);
+	else if (op == '-')
+		putnbr((long)a - b);
+	else if (op == '*')
+		putnbr((long)a * b);
+	else if (op == '/')
+		putnbr(a / b);
+	else if (op == '%')
+		putnbr(a % b);
+	else
+		putnbr(0);
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["1"]
+["42", "+", "21"]
+["1", "p", "1"]
+["1", "/", "0"]
+["1", "%", "0"]
+["-7", "%", "3"]
+["100", "/", "7"]
+["12abc", "*", "  -3"]
+["abc", "-", "5"]
+["2147483647", "-", "0"]
+["-2147483647", "+", "-1"]
+["6", "++", "2"]
+["1000", "*", "1000"]

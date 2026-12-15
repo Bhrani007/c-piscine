@@ -1,0 +1,767 @@
+@@QUEST q12
+title: Binary trees & algorithms
+summary: Recursive data structures, tree traversals, binary search and merge sort.
+
+@@LESSON
+# الكويست 12 — الأشجار الثنائية والخوارزميات
+
+## الشجرة الثنائية (binary tree)
+كل عقدة (node) لها **ولدين** بالكثير: يسار (left) ويمين (right).
+```c
+typedef struct s_btree
+{
+	struct s_btree	*left;
+	struct s_btree	*right;
+	void			*item;
+}	t_btree;
+```
+```
+          8
+        /   \
+       3     10
+      / \      \
+     1   6      14
+```
+
+## شجرة البحث الثنائية (BST)
+القاعدة: كل اللي **يسار** العقدة أصغر منها، وكل اللي **يمينها** أكبر أو يساويها. لما تبي تبحث، كل خطوة تقطع نص الشجرة.
+
+## طرق المرور (traversals)
+الأشجار مصممة للـ recursion:
+```c
+void prefix(t_btree *r)   /* العقدة → يسار → يمين */
+{
+	if (!r) return ;
+	visit(r);
+	prefix(r->left);
+	prefix(r->right);
+}
+```
+| الطريقة | الترتيب | على الشجرة فوق |
+|---|---|---|
+| prefix (pre-order) | عقدة، يسار، يمين | 8 3 1 6 10 14 |
+| infix (in-order) | يسار، عقدة، يمين | 1 3 6 8 10 14 ← **مرتّبة!** |
+| suffix (post-order) | يسار، يمين، عقدة | 1 6 3 14 10 8 |
+
+## الارتفاع (height / level count)
+```c
+int levels(t_btree *r)
+{
+	if (!r) return (0);
+	return (1 + max(levels(r->left), levels(r->right)));
+}
+```
+
+## البحث الثنائي (binary search)
+على مصفوفة **مرتّبة**: قارن بالعنصر اللي في الوسط، وكمّل في النص اللي ممكن يكون فيه الهدف. مليون عنصر يحتاج **20 مقارنة** بس (log₂).
+```c
+int lo = 0, hi = n - 1;
+while (lo <= hi)
+{
+	int mid = lo + (hi - lo) / 2;
+	if (tab[mid] == x) return (mid);
+	if (tab[mid] < x) lo = mid + 1;
+	else hi = mid - 1;
+}
+```
+
+## Merge sort
+فرّق تسُد (**divide and conquer**):
+1. قسّم المصفوفة نصين.
+2. رتّب كل نص (recursion).
+3. **ادمج** النصين المرتبين في واحد.
+
+السرعة `O(n log n)`، مقابل `O(n²)` للـ bubble sort. على 100,000 عنصر، الفرق بين أجزاء من الثانية ودقايق.
+
+## كيف تقرأ أي declaration في C
+قاعدة **يمين ثم يسار**: ابدأ من الاسم، وروح **يمين** دام فيه `()` أو `[]`، بعدين **يسار** (`*`). وإذا وصلت قوس `)`، اطلع منه وكمّل:
+```text
+int *a[5]          a: array[5] of pointer to int
+int (*a)[5]        a: pointer to array[5] of int
+void (*f)(int)     f: pointer to function (int) returning void
+char *(*g(void))[] g: function returning pointer to array[] of pointer to char
+```
+في الكود الحقيقي، `typedef` يخليها مقروءة:
+```c
+typedef void (*t_handler)(int);
+t_handler handlers[8];
+```
+(وبتكتب برنامج يشرح الـ declarations في سؤال `dcl` بالامتحان النهائي.)
+
+## Hash table: البحث بسرعة
+الشجرة تبحث بـ `O(log n)`. أما الـ **hash table** (الفصل 6 في كتاب K&R) فغالباً `O(1)`:
+1. **دالة hash** تحوّل المفتاح (نص) لرقم: `h = c + 31 * h` على كل حرف.
+2. `h % SIZE` يعطيك رقم **الخانة** (bucket) في مصفوفة.
+3. المفاتيح اللي تطيح في نفس الخانة تنحط في **قائمة مترابطة** (اللي تعلمتها في الكويست 09).
+
+**المصفوفة الديناميكية (vector):** مصفوفة تكبر بـ `realloc`. إذا كل مرة تكبّرها **الضعف**، فإضافة عنصر تكلّف `O(1)` في المتوسط (*amortized*).
+
+بتلقى هالهياكل كلها في الـ checkpoints: `vec`، `hash_table`، `ft_bsearch`، `ft_qsort`.
+
+@@FILE ft_btree.h
+#ifndef FT_BTREE_H
+# define FT_BTREE_H
+
+typedef struct s_btree
+{
+	struct s_btree	*left;
+	struct s_btree	*right;
+	void			*item;
+}	t_btree;
+
+#endif
+
+@@FILE btree_test.h
+/* helpers used by the tree tests: builds BSTs of int items */
+static t_btree *node(void *it) { t_btree *n = calloc(1, sizeof(t_btree)); n->item = it; return n; }
+static void bst_add(t_btree **r, int *v)
+{
+	while (*r) r = (*v < *(int *)(*r)->item) ? &(*r)->left : &(*r)->right;
+	*r = node(v);
+}
+static t_btree *bst(int *vals, int n) { t_btree *r = NULL; for (int i = 0; i < n; i++) bst_add(&r, &vals[i]); return r; }
+static void tfree(t_btree *r) { if (!r) return; tfree(r->left); tfree(r->right); free(r); }
+static int g_seen[1000], g_n;
+static void rec(void *it) { g_seen[g_n++] = *(int *)it; }
+
+@@EXERCISE btree_create_node
+type: function
+allowed: malloc
+header: ft_btree.h
+proto: t_btree *btree_create_node(void *item);
+
+@@SUBJECT
+## btree_create_node
+
+### Instructions
+
+Write a function that creates a new tree node: `item` is set to the argument, `left` and `right` are set to `NULL`.
+
+```c
+typedef struct s_btree
+{
+	struct s_btree	*left;
+	struct s_btree	*right;
+	void			*item;
+}	t_btree;
+```
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+t_btree *btree_create_node(void *item);
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_btree.h"
+
+t_btree	*btree_create_node(void *item)
+{
+	t_btree	*n;
+
+	n = malloc(sizeof(t_btree));
+	if (!n)
+		return (NULL);
+	n->item = item;
+	n->left = NULL;
+	n->right = NULL;
+	return (n);
+}
+
+@@TEST
+char *items[] = {"root", "", NULL};
+for (int i = 0; i < 3; i++)
+{
+	t_btree *n = btree_create_node(items[i]);
+	if (!n) FAIL("btree_create_node(%s) returned NULL", Q(items[i]));
+	if (n->item != items[i]) FAIL("btree_create_node(%s)->item is wrong", Q(items[i]));
+	if (n->left || n->right) FAIL("btree_create_node(%s): left and right must be NULL", Q(items[i]));
+	free(n);
+}
+
+@@EXERCISE btree_apply_prefix
+type: function
+allowed:
+header: ft_btree.h
+testheader: btree_test.h
+proto: void btree_apply_prefix(t_btree *root, void (*applyf)(void *));
+
+@@SUBJECT
+## btree_apply_prefix
+
+### Instructions
+
+Write a function that applies `applyf` to the `item` of each node of the tree, in **prefix** order (node, then left subtree, then right subtree).
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+void btree_apply_prefix(t_btree *root, void (*applyf)(void *));
+```
+
+### Usage
+
+```console
+          8
+        /   \
+       3     10          prefix: 8 3 1 6 10 14
+      / \      \
+     1   6      14
+```
+
+@@SOLUTION
+#include "ft_btree.h"
+
+void	btree_apply_prefix(t_btree *root, void (*applyf)(void *))
+{
+	if (!root)
+		return ;
+	applyf(root->item);
+	btree_apply_prefix(root->left, applyf);
+	btree_apply_prefix(root->right, applyf);
+}
+
+@@TEST
+static int e_seen[1000], e_n;
+static void erec(void *it) { e_seen[e_n++] = *(int *)it; }
+void piscine_tests(void)
+{
+	int vals[60];
+	for (int k = 0; k < 25; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 60);
+		for (int i = 0; i < n; i++) vals[i] = rnd(0, 99);
+		t_btree *r = bst(vals, n);
+		g_n = e_n = 0;
+		btree_apply_prefix(r, &rec);
+		ref_btree_apply_prefix(r, &erec);
+		CHECK_INT(F("btree_apply_prefix(tree built from %s): number of calls", show_ints(vals, n)), g_n, e_n);
+		CHECK_INTS(F("btree_apply_prefix(tree built by inserting %s)", show_ints(vals, n)), g_seen, e_seen, n);
+		tfree(r);
+	}
+}
+
+@@EXERCISE btree_apply_infix
+type: function
+allowed:
+header: ft_btree.h
+testheader: btree_test.h
+proto: void btree_apply_infix(t_btree *root, void (*applyf)(void *));
+
+@@SUBJECT
+## btree_apply_infix
+
+### Instructions
+
+Write a function that applies `applyf` to the `item` of each node of the tree, in **infix** order (left subtree, then node, then right subtree).
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+void btree_apply_infix(t_btree *root, void (*applyf)(void *));
+```
+
+### Usage
+
+```console
+          8
+        /   \
+       3     10          infix: 1 3 6 8 10 14
+      / \      \
+     1   6      14
+```
+
+@@SOLUTION
+#include "ft_btree.h"
+
+void	btree_apply_infix(t_btree *root, void (*applyf)(void *))
+{
+	if (!root)
+		return ;
+	btree_apply_infix(root->left, applyf);
+	applyf(root->item);
+	btree_apply_infix(root->right, applyf);
+}
+
+@@TEST
+static int e_seen[1000], e_n;
+static void erec(void *it) { e_seen[e_n++] = *(int *)it; }
+void piscine_tests(void)
+{
+	int vals[60];
+	for (int k = 0; k < 25; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 60);
+		for (int i = 0; i < n; i++) vals[i] = rnd(0, 99);
+		t_btree *r = bst(vals, n);
+		g_n = e_n = 0;
+		btree_apply_infix(r, &rec);
+		ref_btree_apply_infix(r, &erec);
+		CHECK_INT(F("btree_apply_infix(tree built from %s): number of calls", show_ints(vals, n)), g_n, e_n);
+		CHECK_INTS(F("btree_apply_infix(tree built by inserting %s)", show_ints(vals, n)), g_seen, e_seen, n);
+		tfree(r);
+	}
+}
+
+@@EXERCISE btree_apply_suffix
+type: function
+allowed:
+header: ft_btree.h
+testheader: btree_test.h
+proto: void btree_apply_suffix(t_btree *root, void (*applyf)(void *));
+
+@@SUBJECT
+## btree_apply_suffix
+
+### Instructions
+
+Write a function that applies `applyf` to the `item` of each node of the tree, in **suffix** order (left subtree, then right subtree, then node).
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+void btree_apply_suffix(t_btree *root, void (*applyf)(void *));
+```
+
+### Usage
+
+```console
+          8
+        /   \
+       3     10          suffix: 1 6 3 14 10 8
+      / \      \
+     1   6      14
+```
+
+@@SOLUTION
+#include "ft_btree.h"
+
+void	btree_apply_suffix(t_btree *root, void (*applyf)(void *))
+{
+	if (!root)
+		return ;
+	btree_apply_suffix(root->left, applyf);
+	btree_apply_suffix(root->right, applyf);
+	applyf(root->item);
+}
+
+@@TEST
+static int e_seen[1000], e_n;
+static void erec(void *it) { e_seen[e_n++] = *(int *)it; }
+void piscine_tests(void)
+{
+	int vals[60];
+	for (int k = 0; k < 25; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 60);
+		for (int i = 0; i < n; i++) vals[i] = rnd(0, 99);
+		t_btree *r = bst(vals, n);
+		g_n = e_n = 0;
+		btree_apply_suffix(r, &rec);
+		ref_btree_apply_suffix(r, &erec);
+		CHECK_INT(F("btree_apply_suffix(tree built from %s): number of calls", show_ints(vals, n)), g_n, e_n);
+		CHECK_INTS(F("btree_apply_suffix(tree built by inserting %s)", show_ints(vals, n)), g_seen, e_seen, n);
+		tfree(r);
+	}
+}
+
+@@EXERCISE btree_insert_data
+type: function
+allowed: malloc
+header: ft_btree.h
+testheader: btree_test.h
+proto: void btree_insert_data(t_btree **root, void *item, int (*cmpf)(const void *, const void *));
+
+@@SUBJECT
+## btree_insert_data
+
+### Instructions
+
+Write a function that inserts `item` into a **binary search tree**, using `cmpf` to compare items (it works like `strcmp`).
+
+- Smaller items go to the **left**.
+- Items greater than **or equal** to the node go to the **right**.
+- If `*root` is `NULL`, the new node becomes the root.
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+void btree_insert_data(t_btree **root, void *item, int (*cmpf)(const void *, const void *));
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <string.h>
+#include "ft_btree.h"
+
+int cmp(const void *a, const void *b) { return (strcmp(a, b)); }
+
+int main(void)
+{
+	t_btree *root = NULL;
+
+	btree_insert_data(&root, "m", &cmp);
+	btree_insert_data(&root, "c", &cmp);
+	btree_insert_data(&root, "x", &cmp);
+	printf("%s %s %s\n", (char *)root->item, (char *)root->left->item, (char *)root->right->item);
+	return (0);
+}
+```
+
+```console
+m c x
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_btree.h"
+
+void	btree_insert_data(t_btree **root, void *item, int (*cmpf)(const void *, const void *))
+{
+	t_btree	*n;
+
+	while (*root)
+	{
+		if (cmpf(item, (*root)->item) < 0)
+			root = &(*root)->left;
+		else
+			root = &(*root)->right;
+	}
+	n = malloc(sizeof(t_btree));
+	if (!n)
+		return ;
+	n->item = item;
+	n->left = NULL;
+	n->right = NULL;
+	*root = n;
+}
+
+@@TEST
+int cmp(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+static int same(t_btree *a, t_btree *b)
+{
+	if (!a || !b) return a == b;
+	return a->item == b->item && same(a->left, b->left) && same(a->right, b->right);
+}
+void piscine_tests(void)
+{
+	int vals[40];
+	for (int k = 0; k < 30; k++)
+	{
+		int n = rnd(1, 40);
+		t_btree *g = NULL;
+		for (int i = 0; i < n; i++)
+		{
+			vals[i] = rnd(0, 20);
+			btree_insert_data(&g, &vals[i], &cmp);
+		}
+		t_btree *e = bst(vals, n);
+		if (!same(g, e))
+			FAIL("inserting %s one by one gives a wrong tree shape\n  (smaller to the left, greater or equal to the right)", show_ints(vals, n));
+		tfree(g); tfree(e);
+	}
+}
+
+@@EXERCISE btree_search_item
+type: function
+allowed:
+header: ft_btree.h
+testheader: btree_test.h
+proto: void *btree_search_item(t_btree *root, const void *data_ref, int (*cmpf)(const void *, const void *));
+
+@@SUBJECT
+## btree_search_item
+
+### Instructions
+
+Write a function that returns the **first** item of the tree equal to `data_ref` (according to `cmpf`, which returns `0` when equal), visiting the tree in **infix** order. If nothing matches, return `NULL`.
+
+The tree is not necessarily a search tree.
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+void *btree_search_item(t_btree *root, const void *data_ref, int (*cmpf)(const void *, const void *));
+```
+
+@@SOLUTION
+#include <stddef.h>
+#include "ft_btree.h"
+
+void	*btree_search_item(t_btree *root, const void *data_ref, int (*cmpf)(const void *, const void *))
+{
+	void	*r;
+
+	if (!root)
+		return (NULL);
+	r = btree_search_item(root->left, data_ref, cmpf);
+	if (r)
+		return (r);
+	if (cmpf(root->item, data_ref) == 0)
+		return (root->item);
+	return (btree_search_item(root->right, data_ref, cmpf));
+}
+
+@@TEST
+int cmp(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+int cmp_mod(const void *a, const void *b) { return (*(const int *)a % 5) - (*(const int *)b % 5); }
+void piscine_tests(void)
+{
+	int vals[40];
+	for (int k = 0; k < 40; k++)
+	{
+		int n = rnd(0, 40), ref = rnd(0, 30);
+		for (int i = 0; i < n; i++) vals[i] = rnd(0, 30);
+		t_btree *r = bst(vals, n);
+		int (*c)(const void *, const void *) = k % 2 ? &cmp : &cmp_mod;
+		void *g = btree_search_item(r, &ref, c), *e = ref_btree_search_item(r, &ref, c);
+		if (g != e)
+			piscine_fail(F("btree_search_item(tree of %s, &%d, %s)", show_ints(vals, n), ref, k % 2 ? "cmp" : "cmp_modulo_5"), g ? F("item at vals[%d]", (int)((int *)g - vals)) : "NULL", e ? F("item at vals[%d]", (int)((int *)e - vals)) : "NULL");
+		tfree(r);
+	}
+}
+
+@@EXERCISE btree_level_count
+type: function
+allowed:
+header: ft_btree.h
+testheader: btree_test.h
+proto: int btree_level_count(t_btree *root);
+
+@@SUBJECT
+## btree_level_count
+
+### Instructions
+
+Write a function that returns the number of **levels** of the tree (the number of nodes on the longest path from the root to a leaf). An empty tree has `0` levels.
+
+### Expected function
+
+```c
+#include "ft_btree.h"
+
+int btree_level_count(t_btree *root);
+```
+
+### Usage
+
+```console
+          8
+        /   \
+       3     10          3 levels
+      / \      \
+     1   6      14
+```
+
+@@SOLUTION
+#include "ft_btree.h"
+
+int	btree_level_count(t_btree *root)
+{
+	int	l;
+	int	r;
+
+	if (!root)
+		return (0);
+	l = btree_level_count(root->left);
+	r = btree_level_count(root->right);
+	return (1 + (l > r ? l : r));
+}
+
+@@TEST
+int vals[200];
+for (int k = 0; k < 30; k++)
+{
+	int n = k == 0 ? 0 : rnd(1, 200);
+	for (int i = 0; i < n; i++) vals[i] = k % 5 == 1 ? i : rnd(0, 1000);
+	t_btree *r = bst(vals, n);
+	CHECK_INT(F("btree_level_count(BST built by inserting %d %s values)", n, k % 5 == 1 ? "sorted" : "random"), btree_level_count(r), ref_btree_level_count(r));
+	tfree(r);
+}
+
+@@EXERCISE ft_binary_search
+type: function
+allowed:
+proto: int ft_binary_search(const int *tab, int size, int target);
+
+@@SUBJECT
+## ft_binary_search
+
+### Instructions
+
+Write a function that searches `target` in the array `tab` of `size` integers, **sorted in ascending order** and without duplicates. Return its index, or `-1` if it is not in the array.
+
+Your function must use **binary search**: the tests use arrays of millions of elements and call your function many times.
+
+### Expected function
+
+```c
+int ft_binary_search(const int *tab, int size, int target);
+```
+
+### Usage
+
+```c
+int t[6] = {-4, 1, 3, 8, 15, 42};
+
+printf("%d\n", ft_binary_search(t, 6, 15));
+printf("%d\n", ft_binary_search(t, 6, 2));
+```
+
+```console
+4
+-1
+```
+
+@@SOLUTION
+int	ft_binary_search(const int *tab, int size, int target)
+{
+	int	lo;
+	int	hi;
+	int	mid;
+
+	lo = 0;
+	hi = size - 1;
+	while (lo <= hi)
+	{
+		mid = lo + (hi - lo) / 2;
+		if (tab[mid] == target)
+			return (mid);
+		if (tab[mid] < target)
+			lo = mid + 1;
+		else
+			hi = mid - 1;
+	}
+	return (-1);
+}
+
+@@TEST
+int small[] = {-4, 1, 3, 8, 15, 42};
+for (int x = -6; x <= 44; x++)
+	CHECK_INT(F("ft_binary_search(%s, 6, %d)", show_ints(small, 6), x), ft_binary_search(small, 6, x), ref_ft_binary_search(small, 6, x));
+CHECK_INT("ft_binary_search(tab, 0, 5)", ft_binary_search(small, 0, 5), -1);
+int n = 4000000;
+int *big = malloc(sizeof(int) * n);
+for (int i = 0; i < n; i++) big[i] = i * 3;
+for (int k = 0; k < 200000; k++)
+{
+	int x = rnd(-5, 3 * n + 5);
+	int g = ft_binary_search(big, n, x);
+	int e = (x >= 0 && x % 3 == 0 && x / 3 < n) ? x / 3 : -1;
+	if (g != e) piscine_fail(F("ft_binary_search({0, 3, 6, ... %d}, %d, %d)", 3 * (n - 1), n, x), F("%d", g), F("%d", e));
+}
+free(big);
+
+@@EXERCISE ft_merge_sort
+type: function
+allowed: malloc, free
+proto: void ft_merge_sort(int *tab, int size);
+leaks: yes
+
+@@SUBJECT
+## ft_merge_sort
+
+### Instructions
+
+Write a function that sorts the array `tab` of `size` integers in ascending order using the **merge sort** algorithm.
+
+The tests sort arrays of hundreds of thousands of elements: an `O(n²)` sort (like bubble sort) will time out. Free everything you allocate (the leak detector is on).
+
+### Expected function
+
+```c
+void ft_merge_sort(int *tab, int size);
+```
+
+### Usage
+
+```c
+int t[7] = {38, 27, 43, 3, 9, 82, 10};
+
+ft_merge_sort(t, 7);
+/* t = {3, 9, 10, 27, 38, 43, 82} */
+```
+
+@@SOLUTION
+#include <stdlib.h>
+
+static void	merge(int *t, int *tmp, int lo, int mid, int hi)
+{
+	int	i;
+	int	j;
+	int	k;
+
+	i = lo;
+	j = mid;
+	k = lo;
+	while (i < mid && j < hi)
+		tmp[k++] = (t[i] <= t[j]) ? t[i++] : t[j++];
+	while (i < mid)
+		tmp[k++] = t[i++];
+	while (j < hi)
+		tmp[k++] = t[j++];
+	k = lo;
+	while (k < hi)
+	{
+		t[k] = tmp[k];
+		k++;
+	}
+}
+
+static void	sort(int *t, int *tmp, int lo, int hi)
+{
+	int	mid;
+
+	if (hi - lo < 2)
+		return ;
+	mid = lo + (hi - lo) / 2;
+	sort(t, tmp, lo, mid);
+	sort(t, tmp, mid, hi);
+	merge(t, tmp, lo, mid, hi);
+}
+
+void	ft_merge_sort(int *tab, int size)
+{
+	int	*tmp;
+
+	if (size < 2)
+		return ;
+	tmp = malloc(sizeof(int) * size);
+	if (!tmp)
+		return ;
+	sort(tab, tmp, 0, size);
+	free(tmp);
+}
+
+@@TEST
+for (int k = 0; k < 30; k++)
+{
+	int n = k < 2 ? k : rnd(2, 40);
+	int a[40], b[40], o[40];
+	for (int i = 0; i < n; i++) o[i] = a[i] = b[i] = rnd(-50, 50);
+	ft_merge_sort(a, n);
+	ref_ft_merge_sort(b, n);
+	CHECK_INTS(F("ft_merge_sort(%s, %d)", show_ints(o, n), n), a, b, n);
+}
+int n = 300000;
+int *big = malloc(sizeof(int) * n), *exp = malloc(sizeof(int) * n);
+for (int i = 0; i < n; i++) big[i] = exp[i] = (int)((unsigned)rand() * 2654435761u);
+ft_merge_sort(big, n);
+ref_ft_merge_sort(exp, n);
+if (memcmp(big, exp, sizeof(int) * n)) FAIL("ft_merge_sort(300000 random values): the result is not sorted");
+free(big); free(exp);

@@ -1,0 +1,696 @@
+@@QUEST q03
+title: Strings I
+summary: Copying, checking and transforming strings character by character.
+
+@@LESSON
+# الكويست 03 — النصوص (الجزء الأول)
+
+## تذكير: شكل النص في الذاكرة
+```
+char *s = "Piscine";
+ index:  0   1   2   3   4   5   6   7
+ value: 'P' 'i' 's' 'c' 'i' 'n' 'e' '\0'
+```
+أغلب تمارين النصوص تمشي على نفس النمط:
+```c
+int i = 0;
+while (str[i] != '\0')
+{
+	/* اشتغل على str[i] */
+	i++;
+}
+```
+
+## النص الثابت والنص اللي تقدر تعدّله
+```c
+char *a = "hello";   /* ثابت (read-only): ما تقدر تغيره */
+char b[] = "hello";  /* نسخة في الـ stack: تقدر تغيره */
+b[0] = 'H';          /* صح */
+a[0] = 'H';          /* crash! */
+```
+الدوال اللي تعدّل النص (مثل `ft_strupcase`) تستقبل نص قابل للتعديل، وترجع نفس المؤشر.
+
+## نسخ النصوص
+- `dest` لازم يكون فيه مكان كافي. هذي مسؤولية اللي استدعى الدالة.
+- لا تنسى تحط `'\0'` في الآخر!
+```c
+char *ft_strcpy(char *dest, const char *src)
+{
+	int i = 0;
+	while (src[i])
+	{
+		dest[i] = src[i];
+		i++;
+	}
+	dest[i] = '\0';
+	return (dest);
+}
+```
+
+## فحص نوع الحرف (بدون مكتبات)
+| الشرط | الكود |
+|---|---|
+| حرف صغير | `c >= 'a' && c <= 'z'` |
+| حرف كبير | `c >= 'A' && c <= 'Z'` |
+| رقم | `c >= '0' && c <= '9'` |
+| قابل للطباعة | `c >= 32 && c <= 126` |
+
+## تحويل حالة الحرف
+الفرق بين `'a'` و`'A'` هو **32** في ASCII:
+```c
+if (c >= 'a' && c <= 'z')
+	c = c - 32;          /* أو: c = c - 'a' + 'A' */
+```
+
+## الأرقام الست عشرية (hexadecimal)
+الأساس 16 يستخدم الرموز `0123456789abcdef`. أي بايت (0 لين 255) ينكتب بخانتين:
+```c
+char *hex = "0123456789abcdef";
+unsigned char c = 10;
+hex[c / 16];   /* '0' */
+hex[c % 16];   /* 'a' */   →  "0a"
+```
+
+## strlcpy
+`strlcpy` نسخة آمنة من `strcpy`: تنسخ **بحد أقصى** `size - 1` حرف، وتحط دايماً `'\0'` (إذا `size > 0`)، و**ترجع طول src كامل**. عن طريق القيمة اللي ترجعها، اللي استدعاها يعرف إذا النسخ انقطع.
+
+## C الحديثة: النصوص بأمان
+- **النص الثابت `"hello"` للقراءة بس.** لو كتبت عليه، البرنامج يطيح (segfault). عشان كذا اكتب `const char *s = "hello";` والكومبايلر بيمنعك تعدل عليه.
+- **`gets` انحذفت من اللغة نهائياً (C11):** ما تعرف حجم المكان اللي تكتب فيه، وكانت سبب ثغرات أمنية مشهورة. استخدم `fgets(buf, sizeof buf, stdin)` أو `getline`.
+- **`strcpy` و `strcat` و `sprintf` ما تعرف حجم `dest`.** إذا النص أطول من المكان، تكتب برا حدوده (*buffer overflow*). البدائل اللي فيها الحجم: `strlcpy`/`strlcat` (موجودة في glibc من 2.38) و `snprintf(buf, size, ...)`.
+- **`strncpy` مو "strcpy الآمنة":** إذا النص أطول من `n`، ما تحط `'\0'` في الآخر.
+
+> قاعدة ذهبية: أي دالة تكتب في buffer لازم **تعرف حجمه**.
+
+@@EXERCISE ft_strcpy
+type: function
+allowed:
+proto: char *ft_strcpy(char *dest, const char *src);
+
+@@SUBJECT
+## ft_strcpy
+
+### Instructions
+
+Reproduce the behavior of the function `strcpy` (`man strcpy`).
+
+The function copies the string `src` (including the terminating `'\0'`) into `dest` and returns `dest`.
+
+### Expected function
+
+```c
+char *ft_strcpy(char *dest, const char *src);
+```
+
+### Usage
+
+```c
+char buf[32];
+
+printf("%s\n", ft_strcpy(buf, "hello"));
+```
+
+```console
+hello
+```
+
+@@SOLUTION
+char	*ft_strcpy(char *dest, const char *src)
+{
+	int	i;
+
+	i = 0;
+	while (src[i])
+	{
+		dest[i] = src[i];
+		i++;
+	}
+	dest[i] = '\0';
+	return (dest);
+}
+
+@@TEST
+for (int k = 0; k < 30; k++)
+{
+	char src[120], dst[121];
+	rnd_str(src, k == 0 ? 0 : rnd(1, 110), PRINTABLE);
+	memset(dst, 'X', sizeof(dst));
+	char *r = ft_strcpy(dst, src);
+	if (r != dst) FAIL("ft_strcpy(dest, %s) must return dest", Q(src));
+	CHECK_STR(F("ft_strcpy(dest, %s); dest", Q(src)), dst, src);
+}
+
+@@EXERCISE ft_strncpy
+type: function
+allowed:
+proto: char *ft_strncpy(char *dest, const char *src, size_t n);
+
+@@SUBJECT
+## ft_strncpy
+
+### Instructions
+
+Reproduce the behavior of the function `strncpy` (`man strncpy`).
+
+- Copy at most `n` characters of `src` into `dest`.
+- If `src` is shorter than `n`, the rest of `dest` (up to `n` characters) is filled with `'\0'`.
+- If `src` is `n` characters or longer, `dest` is **not** NUL-terminated by the function.
+- Return `dest`.
+
+### Expected function
+
+```c
+char *ft_strncpy(char *dest, const char *src, size_t n);
+```
+
+### Usage
+
+```c
+char buf[10] = "XXXXXXXXX";
+
+ft_strncpy(buf, "abc", 6);
+/* buf is now {'a','b','c','\0','\0','\0','X','X','X','\0'} */
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+char	*ft_strncpy(char *dest, const char *src, size_t n)
+{
+	unsigned int	i;
+
+	i = 0;
+	while (i < n && src[i])
+	{
+		dest[i] = src[i];
+		i++;
+	}
+	while (i < n)
+		dest[i++] = '\0';
+	return (dest);
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	char src[40], a[64], b[64];
+	int len = rnd(0, 30);
+	unsigned n = (unsigned)rnd(0, 40);
+	rnd_str(src, len, ALNUM);
+	memset(a, 'X', 64); memset(b, 'X', 64);
+	char *r = ft_strncpy(a, src, n);
+	ref_ft_strncpy(b, src, n);
+	if (r != a) FAIL("ft_strncpy(dest, %s, %u) must return dest", Q(src), n);
+	if (memcmp(a, b, 64) != 0)
+	{
+		for (int i = 0; i < 64; i++)
+			if (a[i] != b[i])
+				FAIL("ft_strncpy(dest, %s, %u)\n  dest[%d] is %d, expected %d", Q(src), n, i, a[i], b[i]);
+	}
+}
+
+@@EXERCISE ft_str_is_alpha
+type: function
+allowed:
+proto: bool ft_str_is_alpha(const char *str);
+
+@@SUBJECT
+## ft_str_is_alpha
+
+### Instructions
+
+Write a function that returns `1` if the string contains only alphabetical characters (`a-z`, `A-Z`), and `0` if it contains any other character.
+
+An empty string returns `1`.
+
+### Expected function
+
+```c
+bool ft_str_is_alpha(const char *str);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_str_is_alpha("Piscine"));
+printf("%d\n", ft_str_is_alpha("C99"));
+printf("%d\n", ft_str_is_alpha(""));
+```
+
+```console
+1
+0
+1
+```
+
+@@SOLUTION
+bool	ft_str_is_alpha(const char *str)
+{
+	while (*str)
+	{
+		if (!((*str >= 'a' && *str <= 'z') || (*str >= 'A' && *str <= 'Z')))
+			return (0);
+		str++;
+	}
+	return (1);
+}
+
+@@TEST
+char *fixed[] = {"", "abc", "ABCxyz", "a b", "abc1", "@", "[", "`", "{", "Zz"};
+for (int i = 0; i < 10; i++)
+	CHECK_INT(F("ft_str_is_alpha(%s)", Q(fixed[i])), ft_str_is_alpha(fixed[i]), ref_ft_str_is_alpha(fixed[i]));
+for (int i = 0; i < 40; i++)
+{
+	char buf[30];
+	rnd_str(buf, rnd(1, 25), i % 2 ? LOWER UPPER : LOWER UPPER "1 _-@[");
+	CHECK_INT(F("ft_str_is_alpha(%s)", Q(buf)), ft_str_is_alpha(buf), ref_ft_str_is_alpha(buf));
+}
+
+@@EXERCISE ft_str_is_numeric
+type: function
+allowed:
+proto: bool ft_str_is_numeric(const char *str);
+
+@@SUBJECT
+## ft_str_is_numeric
+
+### Instructions
+
+Write a function that returns `1` if the string contains only digits (`0-9`), and `0` otherwise.
+
+An empty string returns `1`.
+
+### Expected function
+
+```c
+bool ft_str_is_numeric(const char *str);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_str_is_numeric("2024"));
+printf("%d\n", ft_str_is_numeric("-12"));
+```
+
+```console
+1
+0
+```
+
+@@SOLUTION
+bool	ft_str_is_numeric(const char *str)
+{
+	while (*str)
+	{
+		if (*str < '0' || *str > '9')
+			return (0);
+		str++;
+	}
+	return (1);
+}
+
+@@TEST
+char *fixed[] = {"", "0", "0123456789", "12a", "-1", "/", ":", " 1"};
+for (int i = 0; i < 8; i++)
+	CHECK_INT(F("ft_str_is_numeric(%s)", Q(fixed[i])), ft_str_is_numeric(fixed[i]), ref_ft_str_is_numeric(fixed[i]));
+for (int i = 0; i < 40; i++)
+{
+	char buf[30];
+	rnd_str(buf, rnd(1, 25), i % 2 ? DIGITS : DIGITS DIGITS "a/:+");
+	CHECK_INT(F("ft_str_is_numeric(%s)", Q(buf)), ft_str_is_numeric(buf), ref_ft_str_is_numeric(buf));
+}
+
+@@EXERCISE ft_str_is_lowercase
+type: function
+allowed:
+proto: bool ft_str_is_lowercase(const char *str);
+
+@@SUBJECT
+## ft_str_is_lowercase
+
+### Instructions
+
+Write a function that returns `1` if the string contains only lowercase letters (`a-z`), and `0` otherwise.
+
+An empty string returns `1`.
+
+### Expected function
+
+```c
+bool ft_str_is_lowercase(const char *str);
+```
+
+@@SOLUTION
+bool	ft_str_is_lowercase(const char *str)
+{
+	while (*str)
+	{
+		if (*str < 'a' || *str > 'z')
+			return (0);
+		str++;
+	}
+	return (1);
+}
+
+@@TEST
+char *fixed[] = {"", "abc", "abC", "a b", "`", "{", "z"};
+for (int i = 0; i < 7; i++)
+	CHECK_INT(F("ft_str_is_lowercase(%s)", Q(fixed[i])), ft_str_is_lowercase(fixed[i]), ref_ft_str_is_lowercase(fixed[i]));
+for (int i = 0; i < 40; i++)
+{
+	char buf[30];
+	rnd_str(buf, rnd(1, 25), i % 2 ? LOWER : LOWER LOWER "A1 {");
+	CHECK_INT(F("ft_str_is_lowercase(%s)", Q(buf)), ft_str_is_lowercase(buf), ref_ft_str_is_lowercase(buf));
+}
+
+@@EXERCISE ft_strupcase
+type: function
+allowed:
+proto: char *ft_strupcase(char *str);
+
+@@SUBJECT
+## ft_strupcase
+
+### Instructions
+
+Write a function that transforms every lowercase letter of the string into uppercase, **in place**, and returns `str`.
+
+### Expected function
+
+```c
+char *ft_strupcase(char *str);
+```
+
+### Usage
+
+```c
+char s[] = "Hello, piscine 42!";
+
+printf("%s\n", ft_strupcase(s));
+```
+
+```console
+HELLO, PISCINE 42!
+```
+
+@@SOLUTION
+char	*ft_strupcase(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] >= 'a' && str[i] <= 'z')
+			str[i] -= 32;
+		i++;
+	}
+	return (str);
+}
+
+@@TEST
+for (int i = 0; i < 40; i++)
+{
+	char a[80], b[80], o[80];
+	rnd_str(o, i == 0 ? 0 : rnd(1, 70), PRINTABLE);
+	strcpy(a, o); strcpy(b, o);
+	char *r = ft_strupcase(a);
+	ref_ft_strupcase(b);
+	if (r != a) FAIL("ft_strupcase(%s) must return str", Q(o));
+	CHECK_STR(F("ft_strupcase(%s)", Q(o)), a, b);
+}
+
+@@EXERCISE ft_strlowcase
+type: function
+allowed:
+proto: char *ft_strlowcase(char *str);
+
+@@SUBJECT
+## ft_strlowcase
+
+### Instructions
+
+Write a function that transforms every uppercase letter of the string into lowercase, **in place**, and returns `str`.
+
+### Expected function
+
+```c
+char *ft_strlowcase(char *str);
+```
+
+### Usage
+
+```c
+char s[] = "HeLLo WORLD";
+
+printf("%s\n", ft_strlowcase(s));
+```
+
+```console
+hello world
+```
+
+@@SOLUTION
+char	*ft_strlowcase(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] >= 'A' && str[i] <= 'Z')
+			str[i] += 32;
+		i++;
+	}
+	return (str);
+}
+
+@@TEST
+for (int i = 0; i < 40; i++)
+{
+	char a[80], b[80], o[80];
+	rnd_str(o, i == 0 ? 0 : rnd(1, 70), PRINTABLE);
+	strcpy(a, o); strcpy(b, o);
+	char *r = ft_strlowcase(a);
+	ref_ft_strlowcase(b);
+	if (r != a) FAIL("ft_strlowcase(%s) must return str", Q(o));
+	CHECK_STR(F("ft_strlowcase(%s)", Q(o)), a, b);
+}
+
+@@EXERCISE ft_strcapitalize
+type: function
+allowed:
+proto: char *ft_strcapitalize(char *str);
+
+@@SUBJECT
+## ft_strcapitalize
+
+### Instructions
+
+Write a function that capitalizes the first letter of each word and puts the rest of each word in lowercase, **in place**. It returns `str`.
+
+A **word** is a sequence of alphanumeric characters (letters and digits). Any other character separates words.
+
+### Expected function
+
+```c
+char *ft_strcapitalize(char *str);
+```
+
+### Usage
+
+```c
+char s[] = "salut, comment tu vas ? 42mots quarante-deux; cinquante+et+un";
+
+printf("%s\n", ft_strcapitalize(s));
+```
+
+```console
+Salut, Comment Tu Vas ? 42mots Quarante-Deux; Cinquante+Et+Un
+```
+
+@@SOLUTION
+static int	is_alnum(char c)
+{
+	return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+		|| (c >= '0' && c <= '9'));
+}
+
+char	*ft_strcapitalize(char *str)
+{
+	int	i;
+	int	new_word;
+
+	i = 0;
+	new_word = 1;
+	while (str[i])
+	{
+		if (is_alnum(str[i]))
+		{
+			if (new_word && str[i] >= 'a' && str[i] <= 'z')
+				str[i] -= 32;
+			else if (!new_word && str[i] >= 'A' && str[i] <= 'Z')
+				str[i] += 32;
+			new_word = 0;
+		}
+		else
+			new_word = 1;
+		i++;
+	}
+	return (str);
+}
+
+@@TEST
+char *fixed[] = {"salut, comment tu vas ? 42mots quarante-deux; cinquante+et+un", "", "HELLO", "a", "1a 2B c3D", "  x  y  "};
+for (int i = 0; i < 46; i++)
+{
+	char a[80], b[80], o[80];
+	if (i < 6) strcpy(o, fixed[i]); else rnd_str(o, rnd(1, 70), LOWER UPPER "  -,+1");
+	strcpy(a, o); strcpy(b, o);
+	char *r = ft_strcapitalize(a);
+	ref_ft_strcapitalize(b);
+	if (r != a) FAIL("ft_strcapitalize(%s) must return str", Q(o));
+	CHECK_STR(F("ft_strcapitalize(%s)", Q(o)), a, b);
+}
+
+@@EXERCISE ft_strlcpy
+type: function
+allowed:
+proto: size_t ft_strlcpy(char *dest, const char *src, size_t size);
+
+@@SUBJECT
+## ft_strlcpy
+
+### Instructions
+
+Reproduce the behavior of the function `strlcpy` (`man strlcpy`).
+
+- Copy at most `size - 1` characters from `src` to `dest`, then add a `'\0'` (only if `size > 0`).
+- Return the **length of `src`**.
+
+### Expected function
+
+```c
+size_t ft_strlcpy(char *dest, const char *src, size_t size);
+```
+
+### Usage
+
+```c
+char buf[5];
+
+printf("%zu\n", ft_strlcpy(buf, "piscine", 5));
+printf("%s\n", buf);
+```
+
+```console
+7
+pisc
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+size_t	ft_strlcpy(char *dest, const char *src, size_t size)
+{
+	unsigned int	i;
+	unsigned int	len;
+
+	len = 0;
+	while (src[len])
+		len++;
+	if (size == 0)
+		return (len);
+	i = 0;
+	while (i < size - 1 && src[i])
+	{
+		dest[i] = src[i];
+		i++;
+	}
+	dest[i] = '\0';
+	return (len);
+}
+
+@@TEST
+for (int k = 0; k < 50; k++)
+{
+	char src[40], a[48], b[48];
+	rnd_str(src, rnd(0, 30), ALNUM);
+	unsigned size = (unsigned)rnd(0, 40);
+	memset(a, 'X', 48); memset(b, 'X', 48);
+	unsigned ra = ft_strlcpy(a, src, size);
+	unsigned rb = ref_ft_strlcpy(b, src, size);
+	CHECK_UINT(F("ft_strlcpy(dest, %s, %u) return value", Q(src), size), ra, rb);
+	if (memcmp(a, b, 48) != 0)
+		FAIL("ft_strlcpy(dest, %s, %u)\n  dest content is wrong: %s instead of %s", Q(src), size, Q(F("%.*s", 47, a)), Q(F("%.*s", 47, b)));
+}
+
+@@EXERCISE ft_putstr_non_printable
+type: function
+allowed: write
+proto: void ft_putstr_non_printable(const char *str);
+
+@@SUBJECT
+## ft_putstr_non_printable
+
+### Instructions
+
+Write a function that displays a string on the standard output. If the string contains **non-printable** characters (ASCII value lower than 32 or greater than 126), each of them must be displayed as a backslash `\` followed by its value in **lowercase hexadecimal**, on two digits.
+
+### Expected function
+
+```c
+void ft_putstr_non_printable(const char *str);
+```
+
+### Usage
+
+```c
+ft_putstr_non_printable("Coucou\ntu vas bien ?");
+```
+
+```console
+$ ./a.out | cat -e
+Coucou\0atu vas bien ?
+```
+
+> Be careful: `char` may be signed. A byte like `0xe9` must be shown as `\e9`, not as a negative number.
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_putstr_non_printable(const char *str)
+{
+	unsigned char	c;
+	char			*hex;
+
+	hex = "0123456789abcdef";
+	while (*str)
+	{
+		c = (unsigned char)*str;
+		if (c < 32 || c > 126)
+		{
+			write(1, "\\", 1);
+			write(1, &hex[c / 16], 1);
+			write(1, &hex[c % 16], 1);
+		}
+		else
+			write(1, &c, 1);
+		str++;
+	}
+}
+
+@@TEST
+char *fixed[] = {"Coucou\ntu vas bien ?", "", "\x01\x1f\x7f", "caf\xc3\xa9", "tab\there\r\n", "~ \x7e"};
+for (int i = 0; i < 6; i++)
+	CHECK_OUT(F("ft_putstr_non_printable(%s)", Q(fixed[i])), ft_putstr_non_printable(fixed[i]), ref_ft_putstr_non_printable(fixed[i]));
+for (int i = 0; i < 30; i++)
+{
+	char buf[60];
+	int n = rnd(1, 50);
+	for (int j = 0; j < n; j++)
+		buf[j] = (char)rnd(1, 255);
+	buf[n] = 0;
+	CHECK_OUT(F("ft_putstr_non_printable(%s)", Q(buf)), ft_putstr_non_printable(buf), ref_ft_putstr_non_printable(buf));
+}

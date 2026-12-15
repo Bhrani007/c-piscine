@@ -1,0 +1,602 @@
+@@QUEST q02
+title: Pointers
+summary: Addresses, *, &, pointers to pointers, arrays and your first strings.
+
+@@LESSON
+# الكويست 02 — المؤشرات (Pointers)
+
+## كل متغير له عنوان
+الذاكرة (RAM) عبارة عن صناديق ورا بعض، ولكل صندوق رقم اسمه **العنوان (address)**.
+```c
+int n = 42;
+int *p = &n;     /* p يحمل عنوان n */
+```
+- `&n` تعني: **عنوان** n.
+- `int *p` تعني: p مؤشر على int.
+- `*p` تعني: **القيمة** اللي في العنوان اللي يأشر عليه p.
+
+```c
+*p = 21;   /* الحين n صار 21 */
+```
+
+## ليش نحتاج المؤشرات؟
+في C، الدوال تاخذ **نسخة** من المتغير (pass by value):
+```c
+void bad_swap(int a, int b) { int t = a; a = b; b = t; }  /* ما يغير شي برا الدالة */
+void ft_swap(int *a, int *b) { int t = *a; *a = *b; *b = t; } /* يغير الأصل */
+```
+عشان دالة تغيّر متغير برّاها، لازم تعطيها **عنوانه**.
+
+وبنفس الطريقة، الدالة تقدر "ترجع" أكثر من قيمة إذا كتبت في مؤشرات:
+```c
+void ft_div_mod(int a, int b, int *div, int *mod);
+```
+
+## مؤشر على مؤشر
+```c
+int   n = 0;
+int  *p1 = &n;
+int **p2 = &p1;
+**p2 = 42;        /* n = 42 */
+```
+كل نجمة تنزلك خطوة لين توصل للقيمة.
+
+## المصفوفات (arrays)
+```c
+int tab[5] = {4, 2, 0, 1, 3};
+```
+- `tab[0]` أول عنصر، و`tab[4]` آخر عنصر.
+- اسم المصفوفة لما تمرره لدالة يتحول لمؤشر على أول عنصر. عشان جذي الدالة تحتاج **الحجم** بعد:
+```c
+void ft_rev_int_tab(int *tab, int size);
+```
+- `tab[i]` هي نفسها `*(tab + i)`.
+
+## النصوص (strings)
+النص في C مجرد مصفوفة `char` آخرها حرف خاص اسمه `'\0'` (رقمه صفر):
+```
+"hi"  →  'h' 'i' '\0'
+```
+```c
+size_t ft_strlen(const char *str)
+{
+	size_t i = 0;
+	while (str[i] != '\0')
+		i++;
+	return (i);
+}
+```
+لاحظ إن `ft_strlen` ما تحسب `'\0'`.
+
+## خوارزمية ترتيب بسيطة (bubble sort)
+تقارن كل عنصرين ورا بعض، ولو الأول أكبر تبدلهم. تعيد العملية لين ما يصير ولا تبديل.
+
+> انتبه: لو وصلت لعنصر برا حدود المصفوفة (مثلاً `tab[size]`)، المصحح بيكشفك بـ AddressSanitizer ويطلع لك **heap-buffer-overflow** أو **stack-buffer-overflow**.
+
+## C الحديثة: `size_t` و `const` و `nullptr`
+**`size_t`**: النوع الرسمي للأحجام والأطوال (هو اللي ترجعه `sizeof`). ما يكون سالب أبداً، ويكفي لحجم أي شي في الذاكرة (64 bit على الأجهزة الحالية، بينما `int` غالباً 32 bit). عشان كذا `ft_strlen` الحقيقية ترجع `size_t`. تطبعه بـ `%zu`.
+
+**`const`**: وعد إن الدالة **ما بتعدّل** على اللي يأشر عليه المؤشر:
+```c
+size_t ft_strlen(const char *str);   // تقرأ str بس
+void   ft_swap(int *a, int *b);      // تعدّل، فما فيها const
+```
+لو حاولت تكتب `str[0] = 'x'` داخل `ft_strlen`، الكومبايلر يرفض. وتقدر تمرر لها نص ثابت مثل `"hello"` بدون مشاكل.
+
+**الفرق بين مؤشرين:** نوعه `ptrdiff_t` ويُطبع بـ `%td`:
+```c
+int tab[5];
+int *p = &tab[3];
+printf("%td\n", p - tab);   // 3
+```
+
+**المؤشر الفاضي:** في C23 صار فيه `nullptr`، وهو أوضح من `NULL` ومن `0`. كلهم يشتغلون، بس `nullptr` ما ينخلط مع رقم.
+
+@@EXERCISE ft_ft
+type: function
+allowed:
+proto: void ft_ft(int *nbr);
+
+@@SUBJECT
+## ft_ft
+
+### Instructions
+
+Write a function that takes a pointer to an `int` as a parameter and sets the value of that `int` to `42`.
+
+### Expected function
+
+```c
+void ft_ft(int *nbr);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+
+void ft_ft(int *nbr);
+
+int main(void)
+{
+	int n = 0;
+
+	ft_ft(&n);
+	printf("%d\n", n);
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_ft.c && ./a.out
+42
+```
+
+@@SOLUTION
+void	ft_ft(int *nbr)
+{
+	*nbr = 42;
+}
+
+@@TEST
+int vals[] = {0, -7, 42, INT_MIN, 1000};
+for (int i = 0; i < 5; i++)
+{
+	int n = vals[i];
+	ft_ft(&n);
+	CHECK_INT(F("n = %d; ft_ft(&n); n", vals[i]), n, 42);
+}
+
+@@EXERCISE ft_ultimate_ft
+type: function
+allowed:
+proto: void ft_ultimate_ft(int *********nbr);
+
+@@SUBJECT
+## ft_ultimate_ft
+
+### Instructions
+
+Write a function that takes a pointer to pointer to pointer to pointer to pointer to pointer to pointer to pointer to pointer to `int` as a parameter, and sets the value of the `int` to `42`.
+
+### Expected function
+
+```c
+void ft_ultimate_ft(int *********nbr);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+
+void ft_ultimate_ft(int *********nbr);
+
+int main(void)
+{
+	int n = 0;
+	int *p1 = &n;
+	int **p2 = &p1;
+	int ***p3 = &p2;
+	int ****p4 = &p3;
+	int *****p5 = &p4;
+	int ******p6 = &p5;
+	int *******p7 = &p6;
+	int ********p8 = &p7;
+	int *********p9 = &p8;
+
+	ft_ultimate_ft(p9);
+	printf("%d\n", n);
+	return (0);
+}
+```
+
+```console
+$ gcc -Wall -Wextra -Werror main.c ft_ultimate_ft.c && ./a.out
+42
+```
+
+@@SOLUTION
+void	ft_ultimate_ft(int *********nbr)
+{
+	*********nbr = 42;
+}
+
+@@TEST
+int n = 0;
+int *p1 = &n; int **p2 = &p1; int ***p3 = &p2; int ****p4 = &p3; int *****p5 = &p4;
+int ******p6 = &p5; int *******p7 = &p6; int ********p8 = &p7; int *********p9 = &p8;
+ft_ultimate_ft(p9);
+CHECK_INT("ft_ultimate_ft(p9); n", n, 42);
+n = -5;
+ft_ultimate_ft(p9);
+CHECK_INT("n = -5; ft_ultimate_ft(p9); n", n, 42);
+
+@@EXERCISE ft_swap
+type: function
+allowed:
+proto: void ft_swap(int *a, int *b);
+
+@@SUBJECT
+## ft_swap
+
+### Instructions
+
+Write a function that swaps the values of two integers whose addresses are passed as parameters.
+
+### Expected function
+
+```c
+void ft_swap(int *a, int *b);
+```
+
+### Usage
+
+```c
+int a = 1;
+int b = 2;
+
+ft_swap(&a, &b);
+printf("%d %d\n", a, b);
+```
+
+```console
+2 1
+```
+
+@@SOLUTION
+void	ft_swap(int *a, int *b)
+{
+	int	t;
+
+	t = *a;
+	*a = *b;
+	*b = t;
+}
+
+@@TEST
+for (int i = 0; i < 30; i++)
+{
+	int x = rnd(-1000, 1000), y = rnd(-1000, 1000);
+	int a = x, b = y;
+	ft_swap(&a, &b);
+	CHECK_INT(F("a = %d, b = %d; ft_swap(&a, &b); a", x, y), a, y);
+	CHECK_INT(F("a = %d, b = %d; ft_swap(&a, &b); b", x, y), b, x);
+}
+int s = 7;
+ft_swap(&s, &s);
+CHECK_INT("a = 7; ft_swap(&a, &a); a", s, 7);
+
+@@EXERCISE ft_div_mod
+type: function
+allowed:
+proto: void ft_div_mod(int a, int b, int *div, int *mod);
+
+@@SUBJECT
+## ft_div_mod
+
+### Instructions
+
+Write a function that divides `a` by `b` and stores the quotient in the `int` pointed by `div` and the remainder in the `int` pointed by `mod`.
+
+`b` is never `0`.
+
+### Expected function
+
+```c
+void ft_div_mod(int a, int b, int *div, int *mod);
+```
+
+### Usage
+
+```c
+int d, m;
+
+ft_div_mod(17, 5, &d, &m);
+printf("%d %d\n", d, m);
+```
+
+```console
+3 2
+```
+
+@@SOLUTION
+void	ft_div_mod(int a, int b, int *div, int *mod)
+{
+	*div = a / b;
+	*mod = a % b;
+}
+
+@@TEST
+for (int i = 0; i < 40; i++)
+{
+	int a = rnd(-10000, 10000), b = rnd(1, 99) * (rnd(0, 1) ? 1 : -1);
+	int d = 0, m = 0;
+	ft_div_mod(a, b, &d, &m);
+	CHECK_INT(F("ft_div_mod(%d, %d, &div, &mod); div", a, b), d, a / b);
+	CHECK_INT(F("ft_div_mod(%d, %d, &div, &mod); mod", a, b), m, a % b);
+}
+
+@@EXERCISE ft_ultimate_div_mod
+type: function
+allowed:
+proto: void ft_ultimate_div_mod(int *a, int *b);
+
+@@SUBJECT
+## ft_ultimate_div_mod
+
+### Instructions
+
+Write a function that divides `*a` by `*b`. The quotient is stored in the `int` pointed by `a` and the remainder in the `int` pointed by `b`.
+
+`*b` is never `0`.
+
+### Expected function
+
+```c
+void ft_ultimate_div_mod(int *a, int *b);
+```
+
+### Usage
+
+```c
+int a = 17;
+int b = 5;
+
+ft_ultimate_div_mod(&a, &b);
+printf("%d %d\n", a, b);
+```
+
+```console
+3 2
+```
+
+@@SOLUTION
+void	ft_ultimate_div_mod(int *a, int *b)
+{
+	int	q;
+
+	q = *a / *b;
+	*b = *a % *b;
+	*a = q;
+}
+
+@@TEST
+for (int i = 0; i < 40; i++)
+{
+	int x = rnd(-10000, 10000), y = rnd(1, 99) * (rnd(0, 1) ? 1 : -1);
+	int a = x, b = y;
+	ft_ultimate_div_mod(&a, &b);
+	CHECK_INT(F("a = %d, b = %d; ft_ultimate_div_mod(&a, &b); a", x, y), a, x / y);
+	CHECK_INT(F("a = %d, b = %d; ft_ultimate_div_mod(&a, &b); b", x, y), b, x % y);
+}
+
+@@EXERCISE ft_putstr
+type: function
+allowed: write
+proto: void ft_putstr(const char *str);
+
+@@SUBJECT
+## ft_putstr
+
+### Instructions
+
+Write a function that displays a string of characters on the standard output.
+
+### Expected function
+
+```c
+void ft_putstr(const char *str);
+```
+
+### Usage
+
+```c
+ft_putstr("Hello piscine\n");
+```
+
+```console
+$ ./a.out | cat -e
+Hello piscine$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+void	ft_putstr(const char *str)
+{
+	while (*str)
+		write(1, str++, 1);
+}
+
+@@TEST
+char *fixed[] = {"", "a", "Hello piscine\n", "  spaces  ", "tab\there", "line1\nline2\n"};
+for (int i = 0; i < 6; i++)
+	CHECK_OUT(F("ft_putstr(%s)", Q(fixed[i])), ft_putstr(fixed[i]), ref_ft_putstr(fixed[i]));
+for (int i = 0; i < 20; i++)
+{
+	char buf[200];
+	rnd_str(buf, rnd(0, 150), PRINTABLE);
+	CHECK_OUT(F("ft_putstr(%s)", Q(buf)), ft_putstr(buf), ref_ft_putstr(buf));
+}
+
+@@EXERCISE ft_strlen
+type: function
+allowed:
+proto: size_t ft_strlen(const char *str);
+
+@@SUBJECT
+## ft_strlen
+
+### Instructions
+
+Write a function that counts and returns the number of characters in a string (the terminating `'\0'` is not counted).
+
+### Expected function
+
+```c
+size_t ft_strlen(const char *str);
+```
+
+### Usage
+
+```c
+printf("%zu\n", ft_strlen("hello"));
+printf("%zu\n", ft_strlen(""));
+```
+
+```console
+5
+0
+```
+
+@@SOLUTION
+#include <stddef.h>
+
+size_t	ft_strlen(const char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+		i++;
+	return (i);
+}
+
+@@TEST
+char *fixed[] = {"", "a", "hello", "Hello piscine\n", "0123456789"};
+for (int i = 0; i < 5; i++)
+	CHECK_INT(F("ft_strlen(%s)", Q(fixed[i])), ft_strlen(fixed[i]), (int)strlen(fixed[i]));
+for (int i = 0; i < 30; i++)
+{
+	char *buf = malloc(1001);
+	rnd_str(buf, rnd(0, 1000), PRINTABLE);
+	CHECK_INT(F("ft_strlen(%s)", Q(buf)), ft_strlen(buf), (int)strlen(buf));
+	free(buf);
+}
+
+@@EXERCISE ft_rev_int_tab
+type: function
+allowed:
+proto: void ft_rev_int_tab(int *tab, int size);
+
+@@SUBJECT
+## ft_rev_int_tab
+
+### Instructions
+
+Write a function that reverses, **in place**, the order of the elements of an array of integers.
+
+`tab` is a pointer to the first element and `size` is the number of elements.
+
+### Expected function
+
+```c
+void ft_rev_int_tab(int *tab, int size);
+```
+
+### Usage
+
+```c
+int tab[5] = {1, 2, 3, 4, 5};
+
+ft_rev_int_tab(tab, 5);
+/* tab is now {5, 4, 3, 2, 1} */
+```
+
+@@SOLUTION
+void	ft_rev_int_tab(int *tab, int size)
+{
+	int	i;
+	int	t;
+
+	i = 0;
+	while (i < size / 2)
+	{
+		t = tab[i];
+		tab[i] = tab[size - 1 - i];
+		tab[size - 1 - i] = t;
+		i++;
+	}
+}
+
+@@TEST
+for (int k = 0; k < 30; k++)
+{
+	int n = k < 3 ? k : rnd(1, 40);
+	int *a = malloc(sizeof(int) * (n ? n : 1)), *b = malloc(sizeof(int) * (n ? n : 1)), *o = malloc(sizeof(int) * (n ? n : 1));
+	for (int i = 0; i < n; i++)
+		o[i] = a[i] = b[i] = rnd(-99, 99);
+	ft_rev_int_tab(a, n);
+	ref_ft_rev_int_tab(b, n);
+	CHECK_INTS(F("ft_rev_int_tab(%s, %d)", show_ints(o, n), n), a, b, n);
+	free(a); free(b); free(o);
+}
+
+@@EXERCISE ft_sort_int_tab
+type: function
+allowed:
+proto: void ft_sort_int_tab(int *tab, int size);
+
+@@SUBJECT
+## ft_sort_int_tab
+
+### Instructions
+
+Write a function that sorts an array of integers in **ascending** order.
+
+The arguments are a pointer to the first element of the array and the number of elements.
+
+### Expected function
+
+```c
+void ft_sort_int_tab(int *tab, int size);
+```
+
+### Usage
+
+```c
+int tab[6] = {5, -2, 9, 0, 9, 1};
+
+ft_sort_int_tab(tab, 6);
+/* tab is now {-2, 0, 1, 5, 9, 9} */
+```
+
+@@SOLUTION
+void	ft_sort_int_tab(int *tab, int size)
+{
+	int	i;
+	int	j;
+	int	t;
+
+	i = 0;
+	while (i < size)
+	{
+		j = 0;
+		while (j < size - 1 - i)
+		{
+			if (tab[j] > tab[j + 1])
+			{
+				t = tab[j];
+				tab[j] = tab[j + 1];
+				tab[j + 1] = t;
+			}
+			j++;
+		}
+		i++;
+	}
+}
+
+@@TEST
+for (int k = 0; k < 40; k++)
+{
+	int n = k < 3 ? k : rnd(2, 60);
+	int *a = malloc(sizeof(int) * (n ? n : 1)), *b = malloc(sizeof(int) * (n ? n : 1)), *o = malloc(sizeof(int) * (n ? n : 1));
+	for (int i = 0; i < n; i++)
+		o[i] = a[i] = b[i] = (k % 3 == 0) ? rnd(-3, 3) : rnd(-1000000, 1000000);
+	if (k == 5) { a[0] = b[0] = o[0] = INT_MIN; a[1] = b[1] = o[1] = INT_MAX; }
+	ft_sort_int_tab(a, n);
+	ref_ft_sort_int_tab(b, n);
+	CHECK_INTS(F("ft_sort_int_tab(%s, %d)", show_ints(o, n), n), a, b, n);
+	free(a); free(b); free(o);
+}

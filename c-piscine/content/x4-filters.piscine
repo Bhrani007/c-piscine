@@ -1,0 +1,1127 @@
+@@POOL exam
+
+@@EXERCISE squash_blanks
+type: program
+allowed: getchar, putchar
+
+@@SUBJECT
+## squash_blanks
+
+### Instructions
+
+Write a **filter**: a program that reads its **standard input** until the end (`EOF`) and writes it to the standard output, replacing every run of one or more **blanks** (spaces `' '` and tabs `'\t'`) with a **single space**.
+
+Everything else (newlines included) is copied unchanged. Arguments are ignored.
+
+### Usage
+
+```console
+$ printf 'hello    \t  world\n\t\tC  is   fun\n' | ./squash_blanks | cat -e
+hello world$
+ C is fun$
+```
+
+> **Why `int c` and not `char c`?** `getchar()` returns an `int`: every possible byte **plus** the special value `EOF` (usually `-1`). If you store it in a `char`, either a real byte `0xFF` looks like `EOF` or `EOF` is never seen. This is one of the oldest bugs in C and it still appears in new code.
+
+@@SOLUTION
+#include <stdio.h>
+
+int	main(void)
+{
+	int		c;
+	bool	in_blank;
+
+	in_blank = false;
+	while ((c = getchar()) != EOF)
+	{
+		if (c == ' ' || c == '\t')
+		{
+			if (!in_blank)
+				putchar(' ');
+			in_blank = true;
+		}
+		else
+		{
+			putchar(c);
+			in_blank = false;
+		}
+	}
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "hello    \t  world\n\t\tC  is   fun\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "nothing_to_do"}
+{"args": [], "stdin": "   \n   \n"}
+{"args": [], "stdin": "a\tb\t\tc   d \t e\n\nend  "}
+{"args": ["ignored"], "stdin": "x  y"}
+
+@@EXERCISE word_per_line
+type: program
+allowed: getchar, putchar
+
+@@SUBJECT
+## word_per_line
+
+### Instructions
+
+Write a filter that prints the **words** of its standard input, **one word per line**.
+
+- A word is a sequence of characters that are not spaces, tabs or newlines.
+- Every word printed is followed by a newline.
+- If the input contains no word, the program prints nothing.
+
+### Usage
+
+```console
+$ printf '  The C\tProgramming\n\n  Language ' | ./word_per_line | cat -e
+The$
+C$
+Programming$
+Language$
+```
+
+@@SOLUTION
+#include <stdio.h>
+
+int	main(void)
+{
+	int		c;
+	bool	in_word;
+
+	in_word = false;
+	while ((c = getchar()) != EOF)
+	{
+		if (c == ' ' || c == '\t' || c == '\n')
+		{
+			if (in_word)
+				putchar('\n');
+			in_word = false;
+		}
+		else
+		{
+			putchar(c);
+			in_word = true;
+		}
+	}
+	if (in_word)
+		putchar('\n');
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "  The C\tProgramming\n\n  Language "}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": " \t\n\n "}
+{"args": [], "stdin": "one"}
+{"args": [], "stdin": "a b\tc\nd\n\n\ne  f!g\n"}
+
+@@EXERCISE mini_wc
+type: program
+allowed: getchar, printf
+
+@@SUBJECT
+## mini_wc
+
+### Instructions
+
+Write a simplified version of the Unix command `wc`. It reads its standard input and prints three numbers separated by one space, followed by a newline:
+
+1. the number of **lines** (the number of `'\n'` characters),
+2. the number of **words** (sequences of characters that are not space, tab or newline),
+3. the number of **bytes**.
+
+### Usage
+
+```console
+$ printf 'hello world\nhow are you\n' | ./mini_wc | cat -e
+2 5 24$
+$ printf '' | ./mini_wc | cat -e
+0 0 0$
+$ printf 'no newline' | ./mini_wc | cat -e
+0 2 10$
+```
+
+> Compare with the real one: `printf 'hello world\nhow are you\n' | wc`.
+
+@@SOLUTION
+#include <stdio.h>
+
+int	main(void)
+{
+	int		c;
+	long	lines;
+	long	words;
+	long	bytes;
+	bool	in_word;
+
+	lines = 0;
+	words = 0;
+	bytes = 0;
+	in_word = false;
+	while ((c = getchar()) != EOF)
+	{
+		bytes++;
+		if (c == '\n')
+			lines++;
+		if (c == ' ' || c == '\t' || c == '\n')
+			in_word = false;
+		else if (!in_word)
+		{
+			in_word = true;
+			words++;
+		}
+	}
+	printf("%ld %ld %ld\n", lines, words, bytes);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "hello world\nhow are you\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "no newline"}
+{"args": [], "stdin": "\n\n\n"}
+{"args": [], "stdin": "  a\tb  \n c\td e\n\nf"}
+
+@@EXERCISE char_histogram
+type: program
+allowed: getchar, putchar, printf
+
+@@SUBJECT
+## char_histogram
+
+### Instructions
+
+Write a filter that reads its standard input and prints a **histogram** of the letters it contains.
+
+- Upper and lower case count as the **same** letter.
+- For each letter that appears at least once, in alphabetical order, print the lowercase letter, `": "`, then one `#` per occurrence, then a space and the count, then a newline.
+- Characters that are not letters are ignored. If there is no letter, print nothing.
+
+### Usage
+
+```console
+$ printf 'Hello, World!\n' | ./char_histogram | cat -e
+d: # 1$
+e: # 1$
+h: # 1$
+l: ### 3$
+o: ## 2$
+r: # 1$
+w: # 1$
+```
+
+@@SOLUTION
+#include <stdio.h>
+
+int	main(void)
+{
+	long	count[26] = {0};
+	int		c;
+
+	while ((c = getchar()) != EOF)
+	{
+		if (c >= 'A' && c <= 'Z')
+			c += 'a' - 'A';
+		if (c >= 'a' && c <= 'z')
+			count[c - 'a']++;
+	}
+	for (int i = 0; i < 26; i++)
+	{
+		if (count[i] == 0)
+			continue ;
+		printf("%c: ", 'a' + i);
+		for (long k = 0; k < count[i]; k++)
+			putchar('#');
+		printf(" %ld\n", count[i]);
+	}
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "Hello, World!\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "1234 !?\n"}
+{"args": [], "stdin": "ZzZ aaAA b"}
+{"args": [], "stdin": "The quick brown fox jumps over the lazy dog"}
+
+@@EXERCISE detab
+type: program
+allowed: getchar, putchar, printf, atoi
+
+@@SUBJECT
+## detab
+
+### Instructions
+
+Write a filter that replaces every **tab** of its standard input with the right number of **spaces** to reach the next **tab stop**.
+
+- Tab stops are every `n` columns: columns `0, n, 2n, ...`. The column goes back to `0` after each newline.
+- `n` is given as the only argument. Without argument, `n` is `8`.
+- If there are too many arguments, or if `n` is not a number greater than `0`, print `Error` followed by a newline and nothing else.
+
+### Usage
+
+```console
+$ printf 'a\tb\tc\n\tx\n' | ./detab 4 | cat -e
+a   b   c$
+    x$
+$ printf 'abcd\te\n' | ./detab 4 | cat -e
+abcd    e$
+$ printf 'x' | ./detab 0 | cat -e
+Error$
+```
+
+> A tab does **not** mean "4 spaces" or "8 spaces": it means "go to the next multiple". That is why `abcd` followed by a tab with `n = 4` gives 4 spaces, and `a` followed by a tab gives 3.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+
+int	main(int argc, char **argv)
+{
+	int	n;
+	int	col;
+	int	c;
+
+	n = 8;
+	if (argc > 2 || (argc == 2 && (n = atoi(argv[1])) <= 0))
+	{
+		printf("Error\n");
+		return (1);
+	}
+	col = 0;
+	while ((c = getchar()) != EOF)
+	{
+		if (c == '\t')
+		{
+			do
+			{
+				putchar(' ');
+				col++;
+			} while (col % n != 0);
+		}
+		else
+		{
+			putchar(c);
+			col = (c == '\n') ? 0 : col + 1;
+		}
+	}
+	return (0);
+}
+
+@@TEST
+{"args": ["4"], "stdin": "a\tb\tc\n\tx\n"}
+{"args": ["4"], "stdin": "abcd\te\n"}
+{"args": ["0"], "stdin": "x"}
+{"args": [], "stdin": "\tone\ttwo\t\tend\n12345678\t9\n"}
+{"args": ["1"], "stdin": "a\t\tb"}
+{"args": ["3"], "stdin": "\n\t\n ab\tc"}
+{"args": ["2", "3"], "stdin": "x"}
+{"args": ["abc"], "stdin": "x"}
+{"args": ["-4"], "stdin": "x"}
+
+@@EXERCISE trim_lines
+type: program
+allowed: getline, printf, free
+
+@@SUBJECT
+## trim_lines
+
+### Instructions
+
+Write a filter that reads its standard input **line by line** and:
+
+- removes the **trailing** spaces and tabs at the end of each line,
+- does **not** print the lines that become empty,
+- prints every other line followed by a newline (even the last one, if it had no newline).
+
+Lines can be **as long as they want**: you must not limit their length.
+
+### Usage
+
+```console
+$ printf 'hello   \n\t \n  world\t\n\nend' | ./trim_lines | cat -e
+hello$
+  world$
+end$
+```
+
+> **Modern C:** the book reads lines into a fixed `char line[MAXLINE]` array, which silently cuts long lines. Today we use POSIX `getline()`: it **grows the buffer with `malloc`/`realloc` by itself** and returns the length of the line (or `-1` at the end). You only call `free()` once at the end.
+>
+> ```c
+> char    *line = nullptr;   // C23: nullptr (NULL also works)
+> size_t  cap = 0;
+> ssize_t len;
+> while ((len = getline(&line, &cap, stdin)) != -1)
+>     ...
+> free(line);
+> ```
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+
+int	main(void)
+{
+	char	*line;
+	size_t	cap;
+	ssize_t	len;
+
+	line = nullptr;
+	cap = 0;
+	while ((len = getline(&line, &cap, stdin)) != -1)
+	{
+		while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == ' '
+				|| line[len - 1] == '\t'))
+			len--;
+		if (len > 0)
+			printf("%.*s\n", (int)len, line);
+	}
+	free(line);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "hello   \n\t \n  world\t\n\nend"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "\n\n \t\n"}
+{"args": [], "stdin": "no change\nat all\n"}
+{"args": [], "stdin": "a \tb\t \n   c"}
+{"args": [], "stdin": "a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen, a very long line that is longer than any small buffer you could have chosen.      \n"}
+
+@@EXERCISE rev_lines
+type: program
+allowed: getline, printf, free
+
+@@SUBJECT
+## rev_lines
+
+### Instructions
+
+Write a filter that prints every line of its standard input **reversed** (the characters of the line in the opposite order).
+
+- The newline at the end of a line is not part of the line: it stays at the end.
+- If the last line has no newline, print it reversed **without** adding a newline.
+- Lines have no length limit (use `getline`).
+
+### Usage
+
+```console
+$ printf 'hello\nC23\n\nabc' | ./rev_lines | cat -e
+olleh$
+32C$
+$
+cba
+```
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+
+int	main(void)
+{
+	char	*line;
+	size_t	cap;
+	ssize_t	len;
+	bool	nl;
+
+	line = nullptr;
+	cap = 0;
+	while ((len = getline(&line, &cap, stdin)) != -1)
+	{
+		nl = (len > 0 && line[len - 1] == '\n');
+		if (nl)
+			len--;
+		for (ssize_t i = 0, j = len - 1; i < j; i++, j--)
+		{
+			char t = line[i];
+			line[i] = line[j];
+			line[j] = t;
+		}
+		printf("%.*s%s", (int)len, line, nl ? "\n" : "");
+	}
+	free(line);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "hello\nC23\n\nabc"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "\n"}
+{"args": [], "stdin": "a\nab\nabc\nabcd\n"}
+{"args": [], "stdin": "racecar\n  spaces  \n\tx"}
+
+@@EXERCISE longest_line
+type: program
+allowed: getline, printf, free, malloc, memcpy
+
+@@SUBJECT
+## longest_line
+
+### Instructions
+
+Write a filter that prints the **longest line** of its standard input, followed by a newline.
+
+- The newline that ends a line does not count in its length.
+- If several lines have the same maximum length, print the **first** one.
+- If the input is empty, print nothing.
+- Lines have no length limit.
+
+### Usage
+
+```console
+$ printf 'short\nthe longest one\nmedium line\n' | ./longest_line | cat -e
+the longest one$
+$ printf 'abc\nxyz\n' | ./longest_line | cat -e
+abc$
+```
+
+> Careful: `getline` **reuses** its buffer for the next line. If you keep a pointer to it, the next call overwrites (or even frees) what you kept. You need your own copy of the best line.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int	main(void)
+{
+	char	*line;
+	char	*best;
+	size_t	cap;
+	ssize_t	len;
+	ssize_t	best_len;
+
+	line = nullptr;
+	best = nullptr;
+	cap = 0;
+	best_len = -1;
+	while ((len = getline(&line, &cap, stdin)) != -1)
+	{
+		if (len > 0 && line[len - 1] == '\n')
+			len--;
+		if (len > best_len)
+		{
+			free(best);
+			best = malloc(len + 1);
+			if (!best)
+				return (1);
+			memcpy(best, line, len);
+			best[len] = '\0';
+			best_len = len;
+		}
+	}
+	if (best)
+		printf("%s\n", best);
+	free(best);
+	free(line);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "short\nthe longest one\nmedium line\n"}
+{"args": [], "stdin": "abc\nxyz\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "\n\n"}
+{"args": [], "stdin": "a\nbb\nccc\ndddd\neeeee"}
+{"args": [], "stdin": "one\nthis line is longer than all the others because it keeps going and going and going and going and going and going and going and going and going and going and going and going and going and going\nshort\n"}
+
+@@EXERCISE tail
+type: program
+allowed: getline, printf, fputs, free, malloc, strdup, atoi
+
+@@SUBJECT
+## tail
+
+### Instructions
+
+Write a simplified version of the Unix command `tail`: it prints the **last `n` lines** of its standard input.
+
+- `n` is given as an optional argument of the form `-N` (for example `-3`). Without argument, `n` is `10`.
+- If the argument does not start with `-` followed only by digits, or if there is more than one argument, print `Error` followed by a newline.
+- `-0` is valid: it prints nothing.
+- If the input has fewer than `n` lines, print all of them.
+- A line is printed exactly as read (if the last line has no newline, none is added).
+- Your program must work **whatever the size of the input**: you may only keep `n` lines in memory, not the whole input.
+
+### Usage
+
+```console
+$ seq 1 100 | ./tail -3 | cat -e
+98$
+99$
+100$
+$ printf 'a\nb\n' | ./tail -5 | cat -e
+a$
+b$
+$ printf 'a\nb\n' | ./tail 5 | cat -e
+Error$
+```
+
+> Hint: a **circular buffer** of `n` pointers. Line number `i` goes into cell `i % n`, replacing (and freeing) the line that was there.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static bool	parse_count(const char *s, int *n)
+{
+	if (s[0] != '-' || s[1] == '\0')
+		return (false);
+	for (int i = 1; s[i]; i++)
+		if (s[i] < '0' || s[i] > '9' || i > 6)
+			return (false);
+	*n = atoi(s + 1);
+	return (true);
+}
+
+int	main(int argc, char **argv)
+{
+	int		n;
+	char	**ring;
+	char	*line;
+	size_t	cap;
+	long	count;
+
+	n = 10;
+	if (argc > 2 || (argc == 2 && !parse_count(argv[1], &n)))
+	{
+		printf("Error\n");
+		return (1);
+	}
+	if (n == 0)
+		return (0);
+	ring = malloc(n * sizeof(char *));
+	if (!ring)
+		return (1);
+	for (int i = 0; i < n; i++)
+		ring[i] = nullptr;
+	line = nullptr;
+	cap = 0;
+	count = 0;
+	while (getline(&line, &cap, stdin) != -1)
+	{
+		free(ring[count % n]);
+		ring[count % n] = strdup(line);
+		count++;
+	}
+	for (long i = (count > n ? count - n : 0); i < count; i++)
+		fputs(ring[i % n], stdout);
+	for (int i = 0; i < n; i++)
+		free(ring[i]);
+	free(ring);
+	free(line);
+	return (0);
+}
+
+@@TEST
+{"args": ["-3"], "stdin": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n"}
+{"args": ["-5"], "stdin": "a\nb\n"}
+{"args": ["5"], "stdin": "a\nb\n"}
+{"args": [], "stdin": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n"}
+{"args": ["-0"], "stdin": "a\nb\n"}
+{"args": ["-1"], "stdin": "first\nlast line without newline"}
+{"args": ["-2"], "stdin": ""}
+{"args": ["-"], "stdin": "x\n"}
+{"args": ["-3", "-4"], "stdin": "x\n"}
+{"args": ["-2x"], "stdin": "x\n"}
+{"args": ["-1"], "stdin": "\n\n\n"}
+
+@@EXERCISE strip_comments
+type: program
+allowed: getchar, putchar
+
+@@SUBJECT
+## strip_comments
+
+### Instructions
+
+Write a filter that reads **C source code** on its standard input and prints it **without its comments**.
+
+- A block comment `/* ... */` is replaced by **one space** (this is what the C compiler does: `a/**/b` means `a b`, not `ab`). Block comments do not nest. If a block comment is never closed, everything after `/*` is removed.
+- A line comment `// ...` (C99 and later) is removed up to the end of the line. The newline itself is kept.
+- Comments inside **string literals** (`"..."`) and **character constants** (`'...'`) are not comments: copy them unchanged. Inside them, a backslash `\` escapes the next character (so `"\""` is one complete string).
+- Everything else is copied unchanged.
+
+### Usage
+
+```console
+$ cat prog.c
+int x = 1; /* the answer */ // really?
+char *s = "/* not a comment */";
+char c = '"'; int y/**/= 2; // done
+$ ./strip_comments < prog.c | cat -e
+int x = 1;   $
+char *s = "/* not a comment */";$
+char c = '"'; int y = 2; $
+```
+
+> **The book vs today:** the first edition of C had only `/* */`. `//` comments came with C99, in 1999. A tool that ignores them is broken on almost every modern file.
+
+@@SOLUTION
+#include <stdio.h>
+
+static void	copy_literal(int quote)
+{
+	int	c;
+
+	putchar(quote);
+	while ((c = getchar()) != EOF)
+	{
+		putchar(c);
+		if (c == '\\')
+		{
+			c = getchar();
+			if (c == EOF)
+				return ;
+			putchar(c);
+		}
+		else if (c == quote)
+			return ;
+	}
+}
+
+static void	skip_block(void)
+{
+	int	c;
+	int	prev;
+
+	prev = 0;
+	while ((c = getchar()) != EOF)
+	{
+		if (prev == '*' && c == '/')
+			return ;
+		prev = c;
+	}
+}
+
+int	main(void)
+{
+	int	c;
+	int	next;
+
+	c = getchar();
+	while (c != EOF)
+	{
+		if (c == '"' || c == '\'')
+			copy_literal(c);
+		else if (c == '/')
+		{
+			next = getchar();
+			if (next == '*')
+			{
+				skip_block();
+				putchar(' ');
+			}
+			else if (next == '/')
+			{
+				while ((c = getchar()) != EOF && c != '\n')
+					;
+				continue ;
+			}
+			else
+			{
+				putchar('/');
+				c = next;
+				continue ;
+			}
+		}
+		else
+			putchar(c);
+		c = getchar();
+	}
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "int x = 1; /* the answer */ // really?\nchar *s = \"/* not a comment */\";\nchar c = '\"'; int y/**/= 2; // done\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "no comment here\n"}
+{"args": [], "stdin": "a / b / c; x = 4/2;\n"}
+{"args": [], "stdin": "/* multi\nline\ncomment */int z;\n"}
+{"args": [], "stdin": "s = \"a\\\"b // still string\"; // comment\nt = '\\'';\n"}
+{"args": [], "stdin": "x = 1; /* never closed\nint y;\n"}
+{"args": [], "stdin": "/***/a/* ** / */b//c\nd// e /* f */\n"}
+{"args": [], "stdin": "url = \"http://example.com\"; // link\n"}
+{"args": [], "stdin": "x = y / /* div */ z;"}
+{"args": [], "stdin": "end with slash /"}
+
+@@EXERCISE sort_lines
+type: program
+allowed: getline, printf, fputs, free, malloc, realloc, qsort, strcmp, strcasecmp, strtod
+
+@@SUBJECT
+## sort_lines
+
+### Instructions
+
+Write a simplified version of the Unix command `sort`: it reads all the lines of its standard input and prints them **sorted**.
+
+- By default, lines are compared with `strcmp`.
+- Option `-n`: compare lines as **numbers** (the value read at the start of the line by `strtod`; a line that does not start with a number counts as `0`).
+- Option `-f`: **fold** upper and lower case: `"abc"` and `"ABC"` compare equal (use `strcasecmp`).
+- Option `-r`: **reverse** the order.
+- Options are given as separate arguments, in any order, and can be combined (`-n -r`). `-n` and `-f` together: `-n` wins.
+- When two lines compare equal with `-n` or `-f`, order them with `strcmp` (so the output never depends on the sorting algorithm). With `-r`, this tie order is reversed too.
+- Any other argument: print `Error` followed by a newline.
+- The newline at the end of a line is not part of it. Every printed line ends with a newline.
+
+### Usage
+
+```console
+$ printf '10\n9\nbanana\n100\nApple\n' | ./sort_lines | cat -e
+10$
+100$
+9$
+Apple$
+banana$
+$ printf '10\n9\n100\n-2.5\n' | ./sort_lines -n | cat -e
+-2.5$
+9$
+10$
+100$
+$ printf 'b\nA\na\nB\n' | ./sort_lines -f -r | cat -e
+b$
+B$
+a$
+A$
+```
+
+> This is the exercise where **function pointers** shine: choose a comparison function **once**, from the options, and give it to `qsort`. Note how `qsort` calls it: with pointers **to the elements**, so here with `const void *` that really are `char *const *`.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+static bool	g_reverse;
+
+static int	by_text(const void *a, const void *b)
+{
+	int	r;
+
+	r = strcmp(*(char *const *)a, *(char *const *)b);
+	return (g_reverse ? -r : r);
+}
+
+static int	by_fold(const void *a, const void *b)
+{
+	int	r;
+
+	r = strcasecmp(*(char *const *)a, *(char *const *)b);
+	if (r == 0)
+		r = strcmp(*(char *const *)a, *(char *const *)b);
+	return (g_reverse ? -r : r);
+}
+
+static int	by_number(const void *a, const void *b)
+{
+	double	x;
+	double	y;
+	int		r;
+
+	x = strtod(*(char *const *)a, nullptr);
+	y = strtod(*(char *const *)b, nullptr);
+	r = (x > y) - (x < y);
+	if (r == 0)
+		r = strcmp(*(char *const *)a, *(char *const *)b);
+	return (g_reverse ? -r : r);
+}
+
+int	main(int argc, char **argv)
+{
+	int		(*cmp)(const void *, const void *);
+	char	**lines;
+	size_t	n;
+	size_t	cap;
+	char	*line;
+	size_t	lcap;
+	ssize_t	len;
+	bool	num;
+	bool	fold;
+
+	num = false;
+	fold = false;
+	for (int i = 1; i < argc; i++)
+	{
+		if (strcmp(argv[i], "-n") == 0)
+			num = true;
+		else if (strcmp(argv[i], "-f") == 0)
+			fold = true;
+		else if (strcmp(argv[i], "-r") == 0)
+			g_reverse = true;
+		else
+		{
+			printf("Error\n");
+			return (1);
+		}
+	}
+	cmp = num ? by_number : fold ? by_fold : by_text;
+	lines = nullptr;
+	n = 0;
+	cap = 0;
+	while (true)
+	{
+		line = nullptr;
+		lcap = 0;
+		len = getline(&line, &lcap, stdin);
+		if (len == -1)
+		{
+			free(line);
+			break ;
+		}
+		if (len > 0 && line[len - 1] == '\n')
+			line[len - 1] = '\0';
+		if (n == cap)
+		{
+			cap = cap ? cap * 2 : 16;
+			lines = realloc(lines, cap * sizeof(char *));
+			if (!lines)
+				return (1);
+		}
+		lines[n++] = line;
+	}
+	if (n)
+		qsort(lines, n, sizeof(char *), cmp);
+	for (size_t i = 0; i < n; i++)
+	{
+		fputs(lines[i], stdout);
+		fputs("\n", stdout);
+		free(lines[i]);
+	}
+	free(lines);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "10\n9\nbanana\n100\nApple\n"}
+{"args": ["-n"], "stdin": "10\n9\n100\n-2.5\n"}
+{"args": ["-f", "-r"], "stdin": "b\nA\na\nB\n"}
+{"args": ["-f"], "stdin": "b\nA\na\nB\nc"}
+{"args": ["-r"], "stdin": "x\ny\nz\nx\n"}
+{"args": ["-n", "-r"], "stdin": "3 apples\n10 pears\nzero\n3 bananas\n1e2\n"}
+{"args": ["-x"], "stdin": "a\n"}
+{"args": [], "stdin": ""}
+{"args": ["-n"], "stdin": "\n\n5\n-1\nabc\n"}
+{"args": ["-n", "-f"], "stdin": "2 B\n2 a\n1 z\n"}
+
+@@EXERCISE word_freq
+type: program
+allowed: getchar, printf, malloc, realloc, free, qsort, strcmp, strdup, exit
+
+@@SUBJECT
+## word_freq
+
+### Instructions
+
+Write a program that reads its standard input and prints every **distinct word** with the number of times it appears.
+
+- A word is a sequence of **letters** (`a-z`, `A-Z`). Any other character separates words.
+- Words are compared **without case**: print them in **lowercase**.
+- Print one word per line: the count, a space, the word, a newline.
+- Order: by **decreasing count**, then **alphabetical** order for equal counts.
+- If there is no word, print nothing. Words have no length limit, and the number of words has no limit either.
+
+### Usage
+
+```console
+$ printf 'the cat and The dog and THE bird\n' | ./word_freq | cat -e
+3 the$
+2 and$
+1 bird$
+1 cat$
+1 dog$
+```
+
+> A good structure for this is a binary search tree or a hash table (see the quests about trees and lists). A sorted dynamic array with `qsort` at the end also works.
+
+@@SOLUTION
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct s_word
+{
+	char	*word;
+	long	count;
+}	t_word;
+
+static t_word	*g_words;
+static size_t	g_n;
+static size_t	g_cap;
+
+static void	add_word(char *w)
+{
+	for (size_t i = 0; i < g_n; i++)
+	{
+		if (strcmp(g_words[i].word, w) == 0)
+		{
+			g_words[i].count++;
+			free(w);
+			return ;
+		}
+	}
+	if (g_n == g_cap)
+	{
+		g_cap = g_cap ? g_cap * 2 : 16;
+		g_words = realloc(g_words, g_cap * sizeof(t_word));
+		if (!g_words)
+			exit(1);
+	}
+	g_words[g_n++] = (t_word){.word = w, .count = 1};
+}
+
+static int	by_count(const void *a, const void *b)
+{
+	const t_word	*x = a;
+	const t_word	*y = b;
+
+	if (x->count != y->count)
+		return (x->count < y->count ? 1 : -1);
+	return (strcmp(x->word, y->word));
+}
+
+int	main(void)
+{
+	char	*buf;
+	size_t	len;
+	size_t	cap;
+	int		c;
+
+	buf = nullptr;
+	len = 0;
+	cap = 0;
+	do
+	{
+		c = getchar();
+		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+		{
+			if (len + 1 >= cap)
+			{
+				cap = cap ? cap * 2 : 16;
+				buf = realloc(buf, cap);
+				if (!buf)
+					return (1);
+			}
+			buf[len++] = (c <= 'Z') ? c + 32 : c;
+		}
+		else if (len > 0)
+		{
+			buf[len] = '\0';
+			add_word(strdup(buf));
+			len = 0;
+		}
+	} while (c != EOF);
+	free(buf);
+	if (g_n)
+		qsort(g_words, g_n, sizeof(t_word), by_count);
+	for (size_t i = 0; i < g_n; i++)
+	{
+		printf("%ld %s\n", g_words[i].count, g_words[i].word);
+		free(g_words[i].word);
+	}
+	free(g_words);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "the cat and The dog and THE bird\n"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "123 !!! ..."}
+{"args": [], "stdin": "C"}
+{"args": [], "stdin": "don't stop: it's C23, it's modern; don't you think? C c c"}
+{"args": [], "stdin": "Supercalifragilisticexpialidocious supercalifragilisticexpialidocious b a b a c"}
+
+@@EXERCISE hexdump
+type: program
+allowed: getchar, printf
+
+@@SUBJECT
+## hexdump
+
+### Instructions
+
+Write a program that shows its standard input **byte by byte**, in the same format as `hexdump -C` (without its `*` line for repeated lines).
+
+For each block of **16 bytes**, print one line:
+
+1. the **offset** of the block (the number of bytes before it), as 8 lowercase hex digits,
+2. two spaces, then each byte as 2 lowercase hex digits followed by a space, with **one extra space** after the 8th byte. If the last block has fewer than 16 bytes, missing bytes are replaced by 3 spaces (and the extra space is still there if the block has fewer than 8 bytes),
+3. one space, then `|`, the bytes as characters (bytes that are not printable, from 32 to 126, are shown as `.`), then `|` and a newline.
+
+After the last block, print the total number of bytes as 8 hex digits, followed by a newline. If the input is empty, print nothing.
+
+### Usage
+
+```console
+$ printf 'Hello, C23!\n\tbye' | ./hexdump | cat -e
+00000000  48 65 6c 6c 6f 2c 20 43  32 33 21 0a 09 62 79 65  |Hello, C23!..bye|$
+00000010$
+$ printf 'abc' | ./hexdump | cat -e
+00000000  61 62 63                                          |abc|$
+00000003$
+```
+
+> Try the real one: `printf 'abc' | hexdump -C`. Reading bytes, you must store them as `unsigned char` (or `uint8_t`): with a plain `char`, bytes above 127 become negative and print as `ffffff80`.
+
+@@SOLUTION
+#include <stdio.h>
+
+static void	print_block(unsigned char *b, int n, unsigned long off)
+{
+	printf("%08lx ", off);
+	for (int i = 0; i < 16; i++)
+	{
+		if (i == 8)
+			printf(" ");
+		if (i < n)
+			printf(" %02x", b[i]);
+		else
+			printf("   ");
+	}
+	printf("  |");
+	for (int i = 0; i < n; i++)
+		printf("%c", (b[i] >= 32 && b[i] <= 126) ? b[i] : '.');
+	printf("|\n");
+}
+
+int	main(void)
+{
+	unsigned char	block[16];
+	unsigned long	total;
+	int				n;
+	int				c;
+
+	total = 0;
+	n = 0;
+	while ((c = getchar()) != EOF)
+	{
+		block[n++] = (unsigned char)c;
+		if (n == 16)
+		{
+			print_block(block, n, total);
+			total += n;
+			n = 0;
+		}
+	}
+	if (n > 0)
+	{
+		print_block(block, n, total);
+		total += n;
+	}
+	if (total > 0)
+		printf("%08lx\n", total);
+	return (0);
+}
+
+@@TEST
+{"args": [], "stdin": "Hello, C23!\n\tbye"}
+{"args": [], "stdin": "abc"}
+{"args": [], "stdin": ""}
+{"args": [], "stdin": "0123456789abcdef"}
+{"args": [], "stdin": "0123456789abcdefg"}
+{"args": [], "stdin": "12345678"}
+{"args": [], "stdin": "The C Programming Language, second edition, updated for C23.\u0001\u001f~\u007f"}

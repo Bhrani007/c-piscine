@@ -1,0 +1,642 @@
+@@QUEST q05
+title: Math & recursion
+summary: Loops versus recursion, factorials, powers, Fibonacci, primes and bases.
+
+@@LESSON
+# الكويست 05 — الرياضيات والـ Recursion
+
+## ويش هو الـ recursion؟
+الدالة **تنادي نفسها** على مشكلة أصغر، لين توصل لحالة سهلة تعرف جوابها (**base case**).
+```c
+int ft_recursive_factorial(int nb)
+{
+	if (nb < 0)
+		return (0);          /* حالة خطأ */
+	if (nb <= 1)
+		return (1);          /* base case */
+	return (nb * ft_recursive_factorial(nb - 1));
+}
+```
+تخيّل التنفيذ:
+```
+fact(4) = 4 * fact(3)
+              = 3 * fact(2)
+                    = 2 * fact(1)
+                          = 1
+```
+> بدون base case، الدالة تنادي نفسها للأبد لين الـ **stack overflow** يطيّح البرنامج.
+
+## Iterative مقابل Recursive
+| | Iterative (حلقة) | Recursive |
+|---|---|---|
+| الذاكرة | ثابتة | كل نداء ياخذ مكان في الـ stack |
+| القراءة | أطول شوي | قريب من التعريف الرياضي |
+| السرعة | عادةً أسرع | فيه overhead |
+
+## Fibonacci
+```
+F(0) = 0, F(1) = 1, F(n) = F(n-1) + F(n-2)
+0 1 1 2 3 5 8 13 21 34 ...
+```
+النسخة الـ recursive البسيطة **بطيئة جداً** للأرقام الكبيرة، لأنها تعيد نفس الحسابات مرات كثيرة. فكّر ليش.
+
+## الجذر التربيعي (بدون math.h)
+جرّب `i = 1, 2, 3...` لين `i * i >= nb`. انتبه للـ overflow: استخدم `long` أو قارن بـ `i <= nb / i`.
+
+## الأعداد الأولية (prime)
+العدد أولي إذا كان أكبر من 1، وما ينقسم إلا على 1 وعلى نفسه.
+**الحيلة:** ما تحتاج تفحص كل القواسم لين `n`. يكفي لين **√n**: لو `n = a × b`، لازم واحد منهم يكون `≤ √n`.
+```c
+for (long i = 2; i * i <= n; i++)
+	if (n % i == 0)
+		return (0);
+```
+
+## التحويل من أي أساس (atoi_base)
+```
+"ff" في الأساس "0123456789abcdef":
+  res = 0
+  'f' → 15 → res = 0  * 16 + 15 = 15
+  'f' → 15 → res = 15 * 16 + 15 = 255
+```
+عشان تعرف قيمة الحرف، دوّر على مكانه (index) داخل نص الأساس.
+
+## C الحديثة: الـ overflow و `static`
+**الـ overflow في الأرقام بإشارة (`int`) هو undefined behavior.** `13!` ما يدخل في `int`، والكومبايلر من حقه يفترض إن هالشي ما يصير أبداً. وبعدها ممكن يحذف شروط كتبتها عشان تكشفه، مثل `if (a * b < 0)`. المصحح يشغّل كودك مع `-fsanitize=undefined` ويكشف الـ overflow.
+
+الحلول الصحيحة:
+- تتحقق **قبل** العملية: `if (a > INT_MAX / b) ...`
+- أو في C23 تستخدم `<stdckdint.h>`:
+```c
+#include <stdckdint.h>
+int r;
+if (ckd_mul(&r, a, b))
+    /* overflow: r ما ينفع */ ;
+```
+
+**`static` لها معنيين (من الفصل 4 في كتاب K&R):**
+- على **دالة** أو متغير عام: يصير **خاص بالملف**، وما يشوفه أي ملف ثاني. عشان كذا الدوال المساعدة في الحلول المرجعية كلها `static`.
+- على متغير **داخل دالة**: يحتفظ بقيمته بين استدعاء والثاني، ويتعرّف مرة وحدة بس.
+```c
+int counter(void)
+{
+	static int n = 0;   // ما يرجع صفر كل مرة
+	return (++n);
+}
+```
+
+@@EXERCISE ft_iterative_factorial
+type: function
+allowed:
+proto: int ft_iterative_factorial(int nb);
+
+@@SUBJECT
+## ft_iterative_factorial
+
+### Instructions
+
+Write an **iterative** function that returns the factorial of `nb`.
+
+- If `nb` is negative, return `0`.
+- `0! = 1`.
+- Overflows are not tested.
+
+### Expected function
+
+```c
+int ft_iterative_factorial(int nb);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_iterative_factorial(5));
+printf("%d\n", ft_iterative_factorial(-3));
+```
+
+```console
+120
+0
+```
+
+@@SOLUTION
+int	ft_iterative_factorial(int nb)
+{
+	int	res;
+
+	if (nb < 0)
+		return (0);
+	res = 1;
+	while (nb > 1)
+		res *= nb--;
+	return (res);
+}
+
+@@TEST
+for (int n = -5; n <= 12; n++)
+	CHECK_INT(F("ft_iterative_factorial(%d)", n), ft_iterative_factorial(n), ref_ft_iterative_factorial(n));
+CHECK_INT("ft_iterative_factorial(-2147483648)", ft_iterative_factorial(INT_MIN), 0);
+
+@@EXERCISE ft_recursive_factorial
+type: function
+allowed:
+proto: int ft_recursive_factorial(int nb);
+
+@@SUBJECT
+## ft_recursive_factorial
+
+### Instructions
+
+Write a **recursive** function that returns the factorial of `nb`.
+
+- If `nb` is negative, return `0`.
+- `0! = 1`.
+- Overflows are not tested.
+
+### Expected function
+
+```c
+int ft_recursive_factorial(int nb);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_recursive_factorial(6));
+```
+
+```console
+720
+```
+
+@@SOLUTION
+int	ft_recursive_factorial(int nb)
+{
+	if (nb < 0)
+		return (0);
+	if (nb <= 1)
+		return (1);
+	return (nb * ft_recursive_factorial(nb - 1));
+}
+
+@@TEST
+for (int n = -5; n <= 12; n++)
+	CHECK_INT(F("ft_recursive_factorial(%d)", n), ft_recursive_factorial(n), ref_ft_recursive_factorial(n));
+
+@@EXERCISE ft_iterative_power
+type: function
+allowed:
+proto: int ft_iterative_power(int nb, int power);
+
+@@SUBJECT
+## ft_iterative_power
+
+### Instructions
+
+Write an **iterative** function that returns `nb` raised to the power `power`.
+
+- A negative power returns `0`.
+- Anything to the power `0` is `1` (including `0`).
+- Overflows are not tested.
+
+### Expected function
+
+```c
+int ft_iterative_power(int nb, int power);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_iterative_power(2, 10));
+printf("%d\n", ft_iterative_power(-3, 3));
+```
+
+```console
+1024
+-27
+```
+
+@@SOLUTION
+int	ft_iterative_power(int nb, int power)
+{
+	int	res;
+
+	if (power < 0)
+		return (0);
+	res = 1;
+	while (power-- > 0)
+		res *= nb;
+	return (res);
+}
+
+@@TEST
+for (int i = 0; i < 80; i++)
+{
+	int nb = rnd(-9, 9), p = rnd(-3, 8);
+	CHECK_INT(F("ft_iterative_power(%d, %d)", nb, p), ft_iterative_power(nb, p), ref_ft_iterative_power(nb, p));
+}
+CHECK_INT("ft_iterative_power(0, 0)", ft_iterative_power(0, 0), 1);
+
+@@EXERCISE ft_recursive_power
+type: function
+allowed:
+proto: int ft_recursive_power(int nb, int power);
+
+@@SUBJECT
+## ft_recursive_power
+
+### Instructions
+
+Same as `ft_iterative_power`, but **recursive**.
+
+- A negative power returns `0`.
+- Anything to the power `0` is `1`.
+
+### Expected function
+
+```c
+int ft_recursive_power(int nb, int power);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_recursive_power(3, 4));
+```
+
+```console
+81
+```
+
+@@SOLUTION
+int	ft_recursive_power(int nb, int power)
+{
+	if (power < 0)
+		return (0);
+	if (power == 0)
+		return (1);
+	return (nb * ft_recursive_power(nb, power - 1));
+}
+
+@@TEST
+for (int i = 0; i < 80; i++)
+{
+	int nb = rnd(-9, 9), p = rnd(-3, 8);
+	CHECK_INT(F("ft_recursive_power(%d, %d)", nb, p), ft_recursive_power(nb, p), ref_ft_recursive_power(nb, p));
+}
+
+@@EXERCISE ft_fibonacci
+type: function
+allowed:
+proto: int ft_fibonacci(int index);
+
+@@SUBJECT
+## ft_fibonacci
+
+### Instructions
+
+Write a **recursive** function that returns the element at position `index` of the Fibonacci sequence, the first element being at index `0`.
+
+```
+0, 1, 1, 2, 3, 5, 8, 13, 21, ...
+```
+
+If `index` is negative, return `-1`.
+
+### Expected function
+
+```c
+int ft_fibonacci(int index);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_fibonacci(0));
+printf("%d\n", ft_fibonacci(10));
+printf("%d\n", ft_fibonacci(-4));
+```
+
+```console
+0
+55
+-1
+```
+
+@@SOLUTION
+int	ft_fibonacci(int index)
+{
+	if (index < 0)
+		return (-1);
+	if (index < 2)
+		return (index);
+	return (ft_fibonacci(index - 1) + ft_fibonacci(index - 2));
+}
+
+@@TEST
+for (int n = -3; n <= 30; n++)
+	CHECK_INT(F("ft_fibonacci(%d)", n), ft_fibonacci(n), ref_ft_fibonacci(n));
+
+@@EXERCISE ft_sqrt
+type: function
+allowed:
+proto: int ft_sqrt(int nb);
+
+@@SUBJECT
+## ft_sqrt
+
+### Instructions
+
+Write a function that returns the square root of `nb` if it is a **perfect square** (its square root is an integer), and `0` otherwise.
+
+### Expected function
+
+```c
+int ft_sqrt(int nb);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_sqrt(49));
+printf("%d\n", ft_sqrt(50));
+printf("%d\n", ft_sqrt(2147395600));
+```
+
+```console
+7
+0
+46340
+```
+
+> It must be fast: `ft_sqrt(2147483647)` must answer in well under a second.
+
+@@SOLUTION
+int	ft_sqrt(int nb)
+{
+	long	i;
+
+	if (nb <= 0)
+		return (0);
+	i = 1;
+	while (i * i < nb)
+		i++;
+	if (i * i == nb)
+		return ((int)i);
+	return (0);
+}
+
+@@TEST
+int fixed[] = {-4, 0, 1, 2, 4, 9, 10, 49, 50, 2147395600, 2147483647, 1000000, 999999};
+for (int i = 0; i < 13; i++)
+	CHECK_INT(F("ft_sqrt(%d)", fixed[i]), ft_sqrt(fixed[i]), ref_ft_sqrt(fixed[i]));
+for (int i = 0; i < 40; i++)
+{
+	int r = rnd(1, 46340), n = i % 2 ? r * r : r * r + rnd(1, 2 * r);
+	CHECK_INT(F("ft_sqrt(%d)", n), ft_sqrt(n), ref_ft_sqrt(n));
+}
+
+@@EXERCISE ft_is_prime
+type: function
+allowed:
+proto: bool ft_is_prime(int nb);
+
+@@SUBJECT
+## ft_is_prime
+
+### Instructions
+
+Write a function that returns `1` if `nb` is a prime number and `0` otherwise.
+
+`0` and `1` are not prime numbers, and neither are negative numbers.
+
+### Expected function
+
+```c
+bool ft_is_prime(int nb);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_is_prime(7));
+printf("%d\n", ft_is_prime(2147483647));
+printf("%d\n", ft_is_prime(1));
+```
+
+```console
+1
+1
+0
+```
+
+> Be efficient: checking divisors up to `nb` is too slow for big numbers.
+
+@@SOLUTION
+bool	ft_is_prime(int nb)
+{
+	long	i;
+
+	if (nb < 2)
+		return (0);
+	i = 2;
+	while (i * i <= nb)
+	{
+		if (nb % i == 0)
+			return (0);
+		i++;
+	}
+	return (1);
+}
+
+@@TEST
+int fixed[] = {-7, 0, 1, 2, 3, 4, 25, 97, 2147483647, 2147483646, 2147483629, 1000000007, 999999999};
+for (int i = 0; i < 13; i++)
+	CHECK_INT(F("ft_is_prime(%d)", fixed[i]), ft_is_prime(fixed[i]), ref_ft_is_prime(fixed[i]));
+for (int i = 0; i < 200; i++)
+{
+	int n = rnd(0, 100000);
+	CHECK_INT(F("ft_is_prime(%d)", n), ft_is_prime(n), ref_ft_is_prime(n));
+}
+
+@@EXERCISE ft_find_next_prime
+type: function
+allowed:
+proto: int ft_find_next_prime(int nb);
+
+@@SUBJECT
+## ft_find_next_prime
+
+### Instructions
+
+Write a function that returns the first prime number **greater than or equal to** `nb`.
+
+### Expected function
+
+```c
+int ft_find_next_prime(int nb);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_find_next_prime(8));
+printf("%d\n", ft_find_next_prime(11));
+printf("%d\n", ft_find_next_prime(-5));
+```
+
+```console
+11
+11
+2
+```
+
+@@SOLUTION
+static int	is_prime(int nb)
+{
+	long	i;
+
+	if (nb < 2)
+		return (0);
+	i = 2;
+	while (i * i <= nb)
+		if (nb % i++ == 0)
+			return (0);
+	return (1);
+}
+
+int	ft_find_next_prime(int nb)
+{
+	if (nb < 2)
+		return (2);
+	while (!is_prime(nb))
+		nb++;
+	return (nb);
+}
+
+@@TEST
+int fixed[] = {-5, 0, 1, 2, 3, 8, 11, 24, 2147483646, 2147483630, 1000000000};
+for (int i = 0; i < 11; i++)
+	CHECK_INT(F("ft_find_next_prime(%d)", fixed[i]), ft_find_next_prime(fixed[i]), ref_ft_find_next_prime(fixed[i]));
+for (int i = 0; i < 60; i++)
+{
+	int n = rnd(0, 1000000);
+	CHECK_INT(F("ft_find_next_prime(%d)", n), ft_find_next_prime(n), ref_ft_find_next_prime(n));
+}
+
+@@EXERCISE ft_atoi_base
+type: function
+allowed:
+proto: int ft_atoi_base(const char *str, const char *base);
+
+@@SUBJECT
+## ft_atoi_base
+
+### Instructions
+
+Write a function that converts the string `str`, written in the base `base`, into an `int` (in base 10).
+
+- Same rules as `ft_atoi` for leading whitespaces and `+`/`-` signs (an odd number of `-` makes the result negative).
+- Then read the characters that belong to the base. Stop at the first character that is not in the base.
+- If the base is invalid, return `0`. A base is invalid if it is empty or has one character, contains a character twice, or contains `+`, `-` or a whitespace.
+
+### Expected function
+
+```c
+int ft_atoi_base(const char *str, const char *base);
+```
+
+### Usage
+
+```c
+printf("%d\n", ft_atoi_base("ff", "0123456789abcdef"));
+printf("%d\n", ft_atoi_base("  --101010", "01"));
+printf("%d\n", ft_atoi_base("vn", "poneyvif"));
+printf("%d\n", ft_atoi_base("12", "0+12"));
+```
+
+```console
+255
+42
+42
+0
+```
+
+@@SOLUTION
+static int	is_space(char c)
+{
+	return (c == ' ' || (c >= '\t' && c <= '\r'));
+}
+
+static int	base_len(const char *b)
+{
+	int	i;
+	int	j;
+
+	i = 0;
+	while (b[i])
+	{
+		if (b[i] == '+' || b[i] == '-' || is_space(b[i]))
+			return (0);
+		j = i + 1;
+		while (b[j])
+			if (b[j++] == b[i])
+				return (0);
+		i++;
+	}
+	return (i < 2 ? 0 : i);
+}
+
+static int	index_of(char c, const char *b)
+{
+	int	i;
+
+	i = 0;
+	while (b[i])
+	{
+		if (b[i] == c)
+			return (i);
+		i++;
+	}
+	return (-1);
+}
+
+int	ft_atoi_base(const char *str, const char *base)
+{
+	int		len;
+	int		sign;
+	long	res;
+	int		d;
+
+	len = base_len(base);
+	if (!len)
+		return (0);
+	while (is_space(*str))
+		str++;
+	sign = 1;
+	while (*str == '+' || *str == '-')
+		if (*str++ == '-')
+			sign = -sign;
+	res = 0;
+	while ((d = index_of(*str, base)) >= 0 && *str)
+	{
+		res = res * len + d;
+		str++;
+	}
+	return ((int)(res * sign));
+}
+
+@@TEST
+char *cases[][2] = {{"ff", "0123456789abcdef"}, {"  --101010", "01"}, {"vn", "poneyvif"}, {"12", "0+12"}, {"", "01"}, {"12", ""}, {"12", "1"}, {"zz", "0123456789"}, {"-7fffffff", "0123456789abcdef"}, {"123abc", "0123456789"}, {"12", "0 1"}, {"10", "aa"}};
+for (int i = 0; i < 12; i++)
+	CHECK_INT(F("ft_atoi_base(%s, %s)", Q(cases[i][0]), Q(cases[i][1])), ft_atoi_base(cases[i][0], cases[i][1]), ref_ft_atoi_base(cases[i][0], cases[i][1]));
+char *bases[] = {"01", "0123456789", "0123456789ABCDEF", "poneyvif", "xyz"};
+for (int i = 0; i < 60; i++)
+{
+	char *b = bases[rnd(0, 4)];
+	char buf[20], digits[10];
+	rnd_str(digits, rnd(0, 6), b);
+	snprintf(buf, sizeof buf, "%s%s%s", rnd(0, 1) ? " " : "", rnd(0, 1) ? "-" : "", digits);
+	CHECK_INT(F("ft_atoi_base(%s, %s)", Q(buf), Q(b)), ft_atoi_base(buf, b), ref_ft_atoi_base(buf, b));
+}

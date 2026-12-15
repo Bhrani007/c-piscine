@@ -1,0 +1,967 @@
+@@QUEST q09
+title: Linked lists
+summary: Chains of nodes in the heap: create, walk, insert, reverse, remove, free.
+
+@@LESSON
+# الكويست 09 — القوائم المترابطة (Linked lists)
+
+## ليش نحتاجها؟
+المصفوفة حجمها **ثابت** وعناصرها ورا بعض في الذاكرة. أما القائمة المترابطة فتكبر وتصغر بحرية: كل عنصر (**node**) فيه البيانات، ومعاها مؤشر على العنصر اللي بعده.
+
+```c
+typedef struct s_list
+{
+	struct s_list	*next;
+	void			*data;
+}	t_list;
+```
+
+```
+begin
+  │
+  ▼
+┌──────┬────┐   ┌──────┬────┐   ┌──────┬──────┐
+│ data │next├──►│ data │next├──►│ data │ NULL │
+└──────┴────┘   └──────┴────┘   └──────┴──────┘
+```
+
+## void * : مؤشر على "أي شي"
+`data` نوعها `void *`، يعني تقدر تخزن فيها عنوان int أو نص أو struct. وعشان تستخدمها تحوّلها (cast):
+```c
+int *n = (int *)elem->data;
+```
+
+## المرور على القائمة
+```c
+t_list *cur = begin;
+while (cur)
+{
+	/* اشتغل على cur->data */
+	cur = cur->next;
+}
+```
+
+## ليش `t_list **begin_list`؟
+لما الدالة تحتاج **تغيّر بداية القائمة** (مثل الإضافة في البداية أو الحذف)، لازم تاخذ عنوان المؤشر:
+```c
+void ft_list_push_front(t_list **begin_list, void *data)
+{
+	t_list *e = ft_create_elem(data);
+	e->next = *begin_list;
+	*begin_list = e;     /* غيّرنا المؤشر اللي عند اللي استدعى الدالة */
+}
+```
+
+## عكس القائمة (reverse)
+تحتاج ثلاث مؤشرات: `prev` و`cur` و`next`:
+```
+NULL ← A    B → C → NULL
+       ▲    ▲
+     prev  cur
+```
+في كل خطوة: `next = cur->next; cur->next = prev; prev = cur; cur = next;`
+
+## الحذف من القائمة
+أصعب حالة هي إنك تحذف **أول** عنصر. الحل: استخدم `t_list **` وامشِ بمؤشر على المؤشر:
+```c
+t_list **pp = begin_list;
+while (*pp)
+{
+	if (يجب حذف *pp)
+	{
+		t_list *dead = *pp;
+		*pp = dead->next;
+		free(dead);
+	}
+	else
+		pp = &(*pp)->next;
+}
+```
+
+## مؤشرات الدوال (مقدمة)
+`void (*f)(void *)` معناه: f مؤشر على دالة تاخذ `void *` وما ترجع شي.
+```c
+void ft_list_foreach(t_list *begin_list, void (*f)(void *));
+ft_list_foreach(list, &print_data);
+```
+
+> `ft_list_clear` يتصحح مع **كاشف التسريب (LeakSanitizer)**: أي node ما سويت له `free` يطيّح التمرين.
+
+## C الحديثة: prototypes كاملة لمؤشرات الدوال
+كتب وكود قديم يكتبون `int (*cmp)()`. قبل C23 كانت تعني "دالة ترجع int، والـ arguments ما ينفحصون". من C23 صارت تعني **دالة بدون arguments**، يعني الكود القديم ما يتكومبايل. اكتب الـ prototype كامل:
+```c
+int (*cmp)(const void *, const void *)
+```
+و `const void *` لأن المقارنة **تقرأ بس**. نفس الشكل اللي تستخدمه `qsort` و `bsearch` في المكتبة القياسية، فدالة المقارنة اللي تكتبها تشتغل معهم بعد.
+
+@@FILE ft_list.h
+#ifndef FT_LIST_H
+# define FT_LIST_H
+
+typedef struct s_list
+{
+	struct s_list	*next;
+	void			*data;
+}	t_list;
+
+#endif
+
+@@EXERCISE ft_create_elem
+type: function
+allowed: malloc
+header: ft_list.h
+proto: t_list *ft_create_elem(void *data);
+
+@@SUBJECT
+## ft_create_elem
+
+### Instructions
+
+Write a function that creates a new element of type `t_list`, sets its `data` to the given argument and its `next` to `NULL`, and returns it.
+
+```c
+typedef struct s_list
+{
+	struct s_list	*next;
+	void			*data;
+}	t_list;
+```
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data);
+```
+
+### Usage
+
+```c
+t_list *e = ft_create_elem("hello");
+
+printf("%s %p\n", (char *)e->data, (void *)e->next);
+```
+
+```console
+hello (nil)
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list	*ft_create_elem(void *data)
+{
+	t_list	*e;
+
+	e = malloc(sizeof(t_list));
+	if (!e)
+		return (NULL);
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+@@TEST
+char *vals[] = {"a", "hello", "", NULL};
+for (int i = 0; i < 4; i++)
+{
+	t_list *e = ft_create_elem(vals[i]);
+	if (!e) FAIL("ft_create_elem(%s) returned NULL", Q(vals[i]));
+	if (e->data != vals[i]) FAIL("ft_create_elem(%s)->data is not the given pointer", Q(vals[i]));
+	if (e->next != NULL) FAIL("ft_create_elem(%s)->next must be NULL", Q(vals[i]));
+	free(e);
+}
+
+@@FILE list_test.h
+/* helpers used by the tests of the linked list exercises */
+static t_list *mk(void *d) { t_list *e = malloc(sizeof(t_list)); e->data = d; e->next = NULL; return e; }
+static t_list *build(int *vals, int n)
+{
+	t_list *b = NULL, **pp = &b;
+	for (int i = 0; i < n; i++) { *pp = mk(&vals[i]); pp = &(*pp)->next; }
+	return b;
+}
+static void drop(t_list *l) { while (l) { t_list *n = l->next; free(l); l = n; } }
+static int to_ints(t_list *l, int *out) { int n = 0; while (l && n < 1000) { out[n++] = *(int *)l->data; l = l->next; } return n; }
+static const char *show_list(int *vals, int n)
+{
+	static char b[4096]; int k = 0;
+	for (int i = 0; i < n && k < 4000; i++) k += sprintf(b + k, "%d -> ", vals[i]);
+	sprintf(b + k, "NULL");
+	return b;
+}
+
+@@EXERCISE ft_list_push_front
+type: function
+allowed: malloc
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_push_front(t_list **begin_list, void *data);
+
+@@SUBJECT
+## ft_list_push_front
+
+### Instructions
+
+Write a function that adds a new element of type `t_list` at the **beginning** of the list. The new element's `data` is the given `data`.
+
+`*begin_list` may be `NULL` (empty list).
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_push_front(t_list **begin_list, void *data);
+```
+
+### Usage
+
+```c
+t_list *list = NULL;
+
+ft_list_push_front(&list, "C");
+ft_list_push_front(&list, "B");
+ft_list_push_front(&list, "A");
+/* list: "A" -> "B" -> "C" -> NULL */
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_list.h"
+
+void	ft_list_push_front(t_list **begin_list, void *data)
+{
+	t_list	*e;
+
+	e = malloc(sizeof(t_list));
+	if (!e)
+		return ;
+	e->data = data;
+	e->next = *begin_list;
+	*begin_list = e;
+}
+
+@@TEST
+int vals[20], out[1000];
+for (int k = 0; k < 20; k++)
+{
+	int n = rnd(1, 20);
+	t_list *l = NULL;
+	for (int i = 0; i < n; i++)
+	{
+		vals[i] = rnd(-99, 99);
+		ft_list_push_front(&l, &vals[i]);
+	}
+	int exp[20];
+	for (int i = 0; i < n; i++) exp[i] = vals[n - 1 - i];
+	int m = to_ints(l, out);
+	if (m != n) piscine_fail(F("push_front of %d elements: list size", n), F("%d", m), F("%d", n));
+	CHECK_INTS(F("pushing %s at the front one by one", show_ints(vals, n)), out, exp, n);
+	drop(l);
+}
+
+@@EXERCISE ft_list_size
+type: function
+allowed:
+header: ft_list.h
+testheader: list_test.h
+proto: int ft_list_size(t_list *begin_list);
+
+@@SUBJECT
+## ft_list_size
+
+### Instructions
+
+Write a function that returns the number of elements in the list.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+int ft_list_size(t_list *begin_list);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int main(void)
+{
+	t_list *list = ft_create_elem("A");
+	list->next = ft_create_elem("B");
+	list->next->next = ft_create_elem("C");
+
+	printf("%d\n", ft_list_size(list));
+	printf("%d\n", ft_list_size(NULL));
+	return (0);
+}
+```
+
+```console
+3
+0
+```
+
+@@SOLUTION
+#include "ft_list.h"
+
+int	ft_list_size(t_list *begin_list)
+{
+	int	n;
+
+	n = 0;
+	while (begin_list)
+	{
+		n++;
+		begin_list = begin_list->next;
+	}
+	return (n);
+}
+
+@@TEST
+int vals[100];
+for (int k = 0; k < 20; k++)
+{
+	int n = k == 0 ? 0 : rnd(1, 100);
+	for (int i = 0; i < n; i++) vals[i] = i;
+	t_list *l = build(vals, n);
+	CHECK_INT(F("ft_list_size(list of %d elements)", n), ft_list_size(l), n);
+	drop(l);
+}
+
+@@EXERCISE ft_list_last
+type: function
+allowed:
+header: ft_list.h
+testheader: list_test.h
+proto: t_list *ft_list_last(t_list *begin_list);
+
+@@SUBJECT
+## ft_list_last
+
+### Instructions
+
+Write a function that returns the **last** element of the list, or `NULL` if the list is empty.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+t_list *ft_list_last(t_list *begin_list);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int main(void)
+{
+	t_list *list = ft_create_elem("A");
+	list->next = ft_create_elem("B");
+	list->next->next = ft_create_elem("C");
+
+	printf("%s\n", (char *)ft_list_last(list)->data);
+	return (0);
+}
+```
+
+```console
+C
+```
+
+@@SOLUTION
+#include <stddef.h>
+#include "ft_list.h"
+
+t_list	*ft_list_last(t_list *begin_list)
+{
+	if (!begin_list)
+		return (NULL);
+	while (begin_list->next)
+		begin_list = begin_list->next;
+	return (begin_list);
+}
+
+@@TEST
+if (ft_list_last(NULL) != NULL) FAIL("ft_list_last(NULL) must return NULL");
+int vals[50];
+for (int k = 0; k < 20; k++)
+{
+	int n = rnd(1, 50);
+	for (int i = 0; i < n; i++) vals[i] = rnd(-99, 99);
+	t_list *l = build(vals, n);
+	t_list *g = ft_list_last(l);
+	if (!g || g->data != &vals[n - 1])
+		piscine_fail(F("ft_list_last(%s)", show_list(vals, n)), g ? F("element holding %d", *(int *)g->data) : "NULL", F("element holding %d", vals[n - 1]));
+	drop(l);
+}
+
+@@EXERCISE ft_list_push_back
+type: function
+allowed: malloc
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_push_back(t_list **begin_list, void *data);
+
+@@SUBJECT
+## ft_list_push_back
+
+### Instructions
+
+Write a function that adds a new element at the **end** of the list. If the list is empty, the new element becomes the first one.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_push_back(t_list **begin_list, void *data);
+```
+
+### Usage
+
+```c
+t_list *list = NULL;
+
+ft_list_push_back(&list, "A");
+ft_list_push_back(&list, "B");
+/* list: "A" -> "B" -> NULL */
+```
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_list.h"
+
+void	ft_list_push_back(t_list **begin_list, void *data)
+{
+	t_list	*e;
+
+	e = malloc(sizeof(t_list));
+	if (!e)
+		return ;
+	e->data = data;
+	e->next = NULL;
+	while (*begin_list)
+		begin_list = &(*begin_list)->next;
+	*begin_list = e;
+}
+
+@@TEST
+int vals[30], out[1000];
+for (int k = 0; k < 20; k++)
+{
+	int n = rnd(1, 30);
+	t_list *l = NULL;
+	for (int i = 0; i < n; i++)
+	{
+		vals[i] = rnd(-99, 99);
+		ft_list_push_back(&l, &vals[i]);
+	}
+	int m = to_ints(l, out);
+	if (m != n) piscine_fail(F("push_back of %d elements: list size", n), F("%d", m), F("%d", n));
+	CHECK_INTS(F("pushing %s at the back one by one", show_ints(vals, n)), out, vals, n);
+	drop(l);
+}
+
+@@EXERCISE ft_list_at
+type: function
+allowed:
+header: ft_list.h
+testheader: list_test.h
+proto: t_list *ft_list_at(t_list *begin_list, unsigned int nbr);
+
+@@SUBJECT
+## ft_list_at
+
+### Instructions
+
+Write a function that returns the element at position `nbr` of the list (the first element is at position `0`). If there is no such element, return `NULL`.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+t_list *ft_list_at(t_list *begin_list, unsigned int nbr);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int main(void)
+{
+	t_list *list = ft_create_elem("A");
+	list->next = ft_create_elem("B");
+	list->next->next = ft_create_elem("C");
+
+	printf("%s\n", (char *)ft_list_at(list, 1)->data);
+	printf("%p\n", (void *)ft_list_at(list, 3));
+	return (0);
+}
+```
+
+```console
+B
+(nil)
+```
+
+@@SOLUTION
+#include <stddef.h>
+#include "ft_list.h"
+
+t_list	*ft_list_at(t_list *begin_list, unsigned int nbr)
+{
+	while (begin_list && nbr--)
+		begin_list = begin_list->next;
+	return (begin_list);
+}
+
+@@TEST
+int vals[20];
+for (int k = 0; k < 40; k++)
+{
+	int n = rnd(0, 20);
+	unsigned at = (unsigned)rnd(0, 22);
+	for (int i = 0; i < n; i++) vals[i] = rnd(-99, 99);
+	t_list *l = build(vals, n);
+	t_list *g = ft_list_at(l, at), *e = ref_ft_list_at(l, at);
+	if (g != e)
+		piscine_fail(F("ft_list_at(%s, %u)", show_list(vals, n), at), g ? F("element holding %d", *(int *)g->data) : "NULL", e ? F("element holding %d", *(int *)e->data) : "NULL");
+	drop(l);
+}
+
+@@EXERCISE ft_list_reverse
+type: function
+allowed:
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_reverse(t_list **begin_list);
+
+@@SUBJECT
+## ft_list_reverse
+
+### Instructions
+
+Write a function that reverses the order of the elements of the list. You must only change the `next` pointers: do **not** allocate or free anything, and do not move the `data`.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_reverse(t_list **begin_list);
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int main(void)
+{
+	t_list *list = ft_create_elem("A");
+	list->next = ft_create_elem("B");
+	list->next->next = ft_create_elem("C");
+
+	ft_list_reverse(&list);
+	for (t_list *e = list; e; e = e->next)
+		printf("%s -> ", (char *)e->data);
+	printf("NULL\n");
+	return (0);
+}
+```
+
+```console
+C -> B -> A -> NULL
+```
+
+@@SOLUTION
+#include <stddef.h>
+#include "ft_list.h"
+
+void	ft_list_reverse(t_list **begin_list)
+{
+	t_list	*prev;
+	t_list	*cur;
+	t_list	*next;
+
+	prev = NULL;
+	cur = *begin_list;
+	while (cur)
+	{
+		next = cur->next;
+		cur->next = prev;
+		prev = cur;
+		cur = next;
+	}
+	*begin_list = prev;
+}
+
+@@TEST
+int vals[40], out[1000], exp[40];
+for (int k = 0; k < 25; k++)
+{
+	int n = k < 2 ? k : rnd(2, 40);
+	for (int i = 0; i < n; i++) vals[i] = rnd(-99, 99);
+	for (int i = 0; i < n; i++) exp[i] = vals[n - 1 - i];
+	t_list *l = build(vals, n);
+	t_list *nodes[40]; t_list *c = l;
+	for (int i = 0; i < n; i++) { nodes[i] = c; c = c->next; }
+	ft_list_reverse(&l);
+	int m = to_ints(l, out);
+	if (m != n) piscine_fail(F("ft_list_reverse(%s): size after reverse", show_list(vals, n)), F("%d", m), F("%d", n));
+	CHECK_INTS(F("ft_list_reverse(%s)", show_list(vals, n)), out, exp, n);
+	if (n && l != nodes[n - 1]) FAIL("ft_list_reverse: you must reuse the same nodes (no malloc, no data moves)");
+	drop(l);
+}
+
+@@EXERCISE ft_list_foreach
+type: function
+allowed:
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_foreach(t_list *begin_list, void (*f)(void *));
+
+@@SUBJECT
+## ft_list_foreach
+
+### Instructions
+
+Write a function that applies the function `f`, in order, to the `data` of each element of the list.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_foreach(t_list *begin_list, void (*f)(void *));
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+void print(void *data)
+{
+	printf("%s\n", (char *)data);
+}
+
+int main(void)
+{
+	t_list *list = ft_create_elem("A");
+	list->next = ft_create_elem("B");
+	list->next->next = ft_create_elem("C");
+
+	ft_list_foreach(list, &print);
+	return (0);
+}
+```
+
+```console
+A
+B
+C
+```
+
+@@SOLUTION
+#include "ft_list.h"
+
+void	ft_list_foreach(t_list *begin_list, void (*f)(void *))
+{
+	while (begin_list)
+	{
+		f(begin_list->data);
+		begin_list = begin_list->next;
+	}
+}
+
+@@TEST
+static int seen[100]; static int nseen;
+void rec(void *d) { seen[nseen++] = *(int *)d; }
+void dbl(void *d) { *(int *)d *= 2; }
+void piscine_tests(void)
+{
+	int vals[60], exp[60];
+	for (int k = 0; k < 20; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 60);
+		for (int i = 0; i < n; i++) exp[i] = vals[i] = rnd(-99, 99);
+		t_list *l = build(vals, n);
+		nseen = 0;
+		ft_list_foreach(l, &rec);
+		CHECK_INT(F("ft_list_foreach(%s, f): number of calls", show_list(exp, n)), nseen, n);
+		CHECK_INTS(F("ft_list_foreach(%s, f): call order", show_list(exp, n)), seen, exp, n);
+		ft_list_foreach(l, &dbl);
+		for (int i = 0; i < n; i++)
+			if (vals[i] != exp[i] * 2) FAIL("ft_list_foreach(list, double_it): element %d is %d, expected %d", i, vals[i], exp[i] * 2);
+		drop(l);
+	}
+}
+
+@@EXERCISE ft_list_remove_if
+type: function
+allowed: free
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_remove_if(t_list **begin_list, void *data_ref, int (*cmp)(const void *, const void *), void (*free_fct)(void *));
+leaks: yes
+
+@@SUBJECT
+## ft_list_remove_if
+
+### Instructions
+
+Write a function that removes from the list every element whose data is "equal" to `data_ref`, according to `cmp`.
+
+- `cmp(elem->data, data_ref)` returns `0` when the element must be removed.
+- For each removed element, call `free_fct` on its `data`, then `free` the element itself.
+
+> **Modern C (C23):** old code (and old books) write the parameter as `int (*cmp)()`. Before C23, empty parentheses meant "any arguments, not checked". Since C23 they mean **no arguments**, exactly like `(void)`, so that old prototype no longer compiles when you call `cmp(a, b)`. Always write the full prototype.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_remove_if(t_list **begin_list, void *data_ref, int (*cmp)(const void *, const void *), void (*free_fct)(void *));
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int cmp_str(const void *a, const void *b) { return (strcmp(a, b)); }
+
+int main(void)
+{
+	t_list *list = ft_create_elem(strdup("a"));
+	list->next = ft_create_elem(strdup("b"));
+	list->next->next = ft_create_elem(strdup("a"));
+	list->next->next->next = ft_create_elem(strdup("c"));
+
+	ft_list_remove_if(&list, "a", &cmp_str, &free);
+	for (t_list *e = list; e; e = e->next)
+		printf("%s -> ", (char *)e->data);
+	printf("NULL\n");
+	return (0);
+}
+```
+
+```console
+b -> c -> NULL
+```
+
+> This exercise is tested with the leak detector on.
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_list.h"
+
+void	ft_list_remove_if(t_list **begin_list, void *data_ref,
+		int (*cmp)(const void *, const void *), void (*free_fct)(void *))
+{
+	t_list	*dead;
+
+	while (*begin_list)
+	{
+		if (cmp((*begin_list)->data, data_ref) == 0)
+		{
+			dead = *begin_list;
+			*begin_list = dead->next;
+			free_fct(dead->data);
+			free(dead);
+		}
+		else
+			begin_list = &(*begin_list)->next;
+	}
+}
+
+@@TEST
+static int freed;
+void count_free(void *d) { freed++; free(d); }
+int cmp_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+void piscine_tests(void)
+{
+	for (int k = 0; k < 40; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 15), ref = rnd(0, 3), shown[15], exp[15], ne = 0, out[1000];
+		t_list *l = NULL, **pp = &l;
+		for (int i = 0; i < n; i++)
+		{
+			int *v = malloc(sizeof(int));
+			*v = shown[i] = rnd(0, 3);
+			if (*v != ref) exp[ne++] = *v;
+			*pp = mk(v); pp = &(*pp)->next;
+		}
+		freed = 0;
+		ft_list_remove_if(&l, &ref, &cmp_int, &count_free);
+		int m = to_ints(l, out);
+		if (m != ne) piscine_fail(F("ft_list_remove_if(%s, %d): size after", show_list(shown, n), ref), F("%d", m), F("%d", ne));
+		CHECK_INTS(F("ft_list_remove_if(%s, %d)", show_list(shown, n), ref), out, exp, ne);
+		CHECK_INT(F("ft_list_remove_if(%s, %d): calls to free_fct", show_list(shown, n), ref), freed, n - ne);
+		while (l) { t_list *nx = l->next; free(l->data); free(l); l = nx; }
+	}
+}
+
+@@EXERCISE ft_list_clear
+type: function
+allowed: free
+header: ft_list.h
+testheader: list_test.h
+proto: void ft_list_clear(t_list *begin_list, void (*free_fct)(void *));
+leaks: yes
+
+@@SUBJECT
+## ft_list_clear
+
+### Instructions
+
+Write a function that frees **all** the elements of the list. For each element, call `free_fct` on its `data`, then free the element.
+
+### Expected function
+
+```c
+#include "ft_list.h"
+
+void ft_list_clear(t_list *begin_list, void (*free_fct)(void *));
+```
+
+### Usage
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ft_list.h"
+
+t_list *ft_create_elem(void *data)
+{
+	t_list *e = malloc(sizeof(t_list));
+	e->data = data;
+	e->next = NULL;
+	return (e);
+}
+
+int cmp_str(const void *a, const void *b) { return (strcmp(a, b)); }
+
+int main(void)
+{
+	t_list *list = ft_create_elem(strdup("a"));
+	list->next = ft_create_elem(strdup("b"));
+
+	ft_list_clear(list, &free);
+	printf("everything is freed\n");
+	return (0);
+}
+```
+
+```console
+everything is freed
+```
+
+> This exercise is tested with the leak detector on: every node and every data must be freed, and nothing may be used after it is freed.
+
+@@SOLUTION
+#include <stdlib.h>
+#include "ft_list.h"
+
+void	ft_list_clear(t_list *begin_list, void (*free_fct)(void *))
+{
+	t_list	*next;
+
+	while (begin_list)
+	{
+		next = begin_list->next;
+		free_fct(begin_list->data);
+		free(begin_list);
+		begin_list = next;
+	}
+}
+
+@@TEST
+static int freed;
+void count_free(void *d) { freed++; free(d); }
+void piscine_tests(void)
+{
+	for (int k = 0; k < 20; k++)
+	{
+		int n = k == 0 ? 0 : rnd(1, 50);
+		t_list *l = NULL, **pp = &l;
+		for (int i = 0; i < n; i++) { *pp = mk(strdup("data")); pp = &(*pp)->next; }
+		freed = 0;
+		ft_list_clear(l, &count_free);
+		CHECK_INT(F("ft_list_clear(list of %d elements): calls to free_fct", n), freed, n);
+	}
+}

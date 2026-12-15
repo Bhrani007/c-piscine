@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C Piscine</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b1b1d'/%3E%3Cpath d='M16 4 28 16 16 28 4 16Z' fill='none' stroke='%23ece9f5' stroke-width='2'/%3E%3Cpath d='M16 10 22 16 16 22 10 16Z' fill='%2319d3a2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="diamond"></span>C Piscine</a>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="spacer"></div>
+  <span id="exam-slot"></span>
+  <span class="xp" id="xp"></span>
+  <button class="menu-btn" id="menu-btn" aria-haspopup="true">☰</button>
+  <div class="menu" id="menu">
+    <button data-act="export">Export progress (.json)</button>
+    <label>Import progress<input type="file" id="import-file" accept="application/json"></label>
+    <button data-act="reset">Reset all progress</button>
+  </div>
+</header>
+<main id="app"><div class="loading">LOADING…</div></main>
+<div class="tip" id="tip"></div>
+<script src="/md.js"></script>
+<script src="/editor.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

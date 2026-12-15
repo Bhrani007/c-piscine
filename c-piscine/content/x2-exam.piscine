@@ -1,0 +1,499 @@
+@@POOL exam
+title: Checkpoint exercises
+
+@@EXERCISE nextprime
+type: function
+allowed:
+proto: unsigned long nextprime(unsigned long n);
+
+@@SUBJECT
+## nextprime
+
+### Instructions
+
+Write a function that returns the first prime number **greater than or equal to** `n`.
+
+Only positive numbers can be prime. The function must be optimized: the tests use numbers up to `10^12`.
+
+### Expected function
+
+```c
+unsigned long nextprime(unsigned long n);
+```
+
+### Usage
+
+```c
+printf("The next prime after 4 is: %lu\n", nextprime(4));
+printf("%lu\n", nextprime(0));
+printf("%lu\n", nextprime(1000000000000));
+```
+
+```console
+The next prime after 4 is: 5
+2
+1000000000039
+```
+
+@@SOLUTION
+static int	is_prime(unsigned long n)
+{
+	unsigned long	i;
+
+	if (n < 2)
+		return (0);
+	if (n % 2 == 0)
+		return (n == 2);
+	i = 3;
+	while (i * i <= n)
+	{
+		if (n % i == 0)
+			return (0);
+		i += 2;
+	}
+	return (1);
+}
+
+unsigned long	nextprime(unsigned long n)
+{
+	while (!is_prime(n))
+		n++;
+	return (n);
+}
+
+@@TEST
+unsigned long fixed[] = {0, 1, 2, 3, 4, 14, 97, 1000000000000UL, 999999999990UL, 2147483648UL};
+for (int i = 0; i < 10; i++)
+	CHECK_UINT(F("nextprime(%lu)", fixed[i]), nextprime(fixed[i]), ref_nextprime(fixed[i]));
+for (int i = 0; i < 100; i++)
+{
+	unsigned long n = (unsigned long)rnd(0, 2000000);
+	CHECK_UINT(F("nextprime(%lu)", n), nextprime(n), ref_nextprime(n));
+}
+
+@@EXERCISE is_luhn
+type: function
+allowed:
+proto: bool is_luhn(const char *s);
+
+@@SUBJECT
+## is_luhn
+
+### Instructions
+
+The **Luhn formula** is a checksum used to validate numbers such as credit card numbers.
+
+Write a function that returns `1` if `s` is valid according to Luhn, and `0` otherwise.
+
+- Spaces are allowed and ignored. Any other non-digit character makes the string invalid.
+- A string with **one digit or less** is invalid.
+- Starting from the **rightmost** digit, double every **second** digit. If a doubled digit is greater than `9`, subtract `9`.
+- Sum all the digits. The number is valid if the sum is divisible by `10`.
+
+### Example
+
+```console
+4539 3195 0343 6467      every second digit from the right is doubled
+8569 6195 0383 3437      (4→8, 3→6, 9→18-9=9, ...)
+sum = 80   →   80 % 10 == 0   →   valid
+```
+
+### Expected function
+
+```c
+bool is_luhn(const char *s);
+```
+
+### Usage
+
+```c
+printf("%d\n", is_luhn("4539 3195 0343 6467"));
+printf("%d\n", is_luhn("8273 1232 7352 0569"));
+printf("%d\n", is_luhn("0"));
+printf("%d\n", is_luhn(" 0 0 "));
+```
+
+```console
+1
+0
+0
+1
+```
+
+@@SOLUTION
+bool	is_luhn(const char *s)
+{
+	int	len;
+	int	digits;
+	int	sum;
+	int	d;
+
+	len = 0;
+	digits = 0;
+	while (s[len])
+	{
+		if (s[len] >= '0' && s[len] <= '9')
+			digits++;
+		else if (s[len] != ' ')
+			return (0);
+		len++;
+	}
+	if (digits <= 1)
+		return (0);
+	sum = 0;
+	digits = 0;
+	while (len--)
+	{
+		if (s[len] == ' ')
+			continue ;
+		d = s[len] - '0';
+		if (digits++ % 2 == 1)
+		{
+			d *= 2;
+			if (d > 9)
+				d -= 9;
+		}
+		sum += d;
+	}
+	return (sum % 10 == 0);
+}
+
+@@TEST
+char *fixed[] = {"4539 3195 0343 6467", "8273 1232 7352 0569", "0", " 0 0 ", "", "059", "59", "055 444 285", "055-444-285", "091", "9999999999 9999999999 9999999999 9999999999", " ", "a1"};
+for (int i = 0; i < 13; i++)
+	CHECK_INT(F("is_luhn(%s)", Q(fixed[i])), is_luhn(fixed[i]), ref_is_luhn(fixed[i]));
+for (int i = 0; i < 200; i++)
+{
+	char b[30];
+	rnd_str(b, rnd(0, 20), i % 10 ? "0123456789 " : "0123456789 a");
+	CHECK_INT(F("is_luhn(%s)", Q(b)), is_luhn(b), ref_is_luhn(b));
+}
+
+@@EXERCISE rpn
+type: program
+allowed: write
+
+@@SUBJECT
+## rpn
+
+### Instructions
+
+Write a **program** that evaluates an expression written in **Reverse Polish Notation** and displays the result followed by a newline.
+
+- The expression is given as a single argument. Tokens are separated by spaces.
+- A token is either an integer (it may start with `-`, like `-12`) or one of the operators `+ - * / %`.
+- Each operator takes the **two** last numbers of the stack, and pushes the result.
+- If the expression is invalid (unknown token, not enough numbers for an operator, more than one number left at the end, empty expression), or if there is a division/modulo by zero, display `Error` followed by a newline.
+- If the number of arguments is not `1`, display `Error` followed by a newline.
+
+### Example
+
+```console
+"1 2 * 3 * 4 +"   →   1*2 = 2  →  2*3 = 6  →  6+4 = 10
+```
+
+### Usage
+
+```console
+$ ./rpn "1 2 * 3 * 4 +" | cat -e
+10$
+$ ./rpn "3 1 2 * * 4 %" | cat -e
+2$
+$ ./rpn "1 2 3 4 +" | cat -e
+Error$
+$ ./rpn "  1      3 * 2 -" | cat -e
+1$
+$ ./rpn "1 0 /" | cat -e
+Error$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static void	putnbr(long long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		putnbr(n / 10);
+	c = '0' + n % 10;
+	write(1, &c, 1);
+}
+
+static int	error(void)
+{
+	write(1, "Error\n", 6);
+	return (0);
+}
+
+static int	is_op(char *s, int len)
+{
+	return (len == 1 && (*s == '+' || *s == '-' || *s == '*' || *s == '/'
+			|| *s == '%'));
+}
+
+static int	parse_num(char *s, int len, long long *out)
+{
+	int	i;
+	int	neg;
+
+	i = 0;
+	neg = (s[0] == '-');
+	if (neg)
+		i++;
+	if (i >= len)
+		return (0);
+	*out = 0;
+	while (i < len)
+	{
+		if (s[i] < '0' || s[i] > '9')
+			return (0);
+		*out = *out * 10 + (s[i++] - '0');
+	}
+	if (neg)
+		*out = -*out;
+	return (1);
+}
+
+static int	apply(long long *st, int *top, char op)
+{
+	long long	a;
+	long long	b;
+
+	if (*top < 2)
+		return (0);
+	b = st[--*top];
+	a = st[--*top];
+	if ((op == '/' || op == '%') && b == 0)
+		return (0);
+	if (op == '+')
+		st[(*top)++] = a + b;
+	else if (op == '-')
+		st[(*top)++] = a - b;
+	else if (op == '*')
+		st[(*top)++] = a * b;
+	else if (op == '/')
+		st[(*top)++] = a / b;
+	else
+		st[(*top)++] = a % b;
+	return (1);
+}
+
+int	main(int argc, char **argv)
+{
+	long long	st[1024];
+	int			top;
+	char		*s;
+	int			len;
+
+	if (argc != 2)
+		return (error());
+	s = argv[1];
+	top = 0;
+	while (*s)
+	{
+		while (*s == ' ')
+			s++;
+		if (!*s)
+			break ;
+		len = 0;
+		while (s[len] && s[len] != ' ')
+			len++;
+		if (is_op(s, len))
+		{
+			if (!apply(st, &top, *s))
+				return (error());
+		}
+		else if (top >= 1024 || !parse_num(s, len, &st[top++]))
+			return (error());
+		s += len;
+	}
+	if (top != 1)
+		return (error());
+	putnbr(st[0]);
+	write(1, "\n", 1);
+	return (0);
+}
+
+@@TEST
+[]
+["1 2 * 3 * 4 +"]
+["3 1 2 * * 4 %"]
+["1 2 3 4 +"]
+["  1      3 * 2 -"]
+["1 0 /"]
+["1 0 %"]
+[""]
+["   "]
+["42"]
+["-12 3 *"]
+["5 -"]
+["2 3 x"]
+["1 2 + +"]
+["10 3 /", "extra"]
+["1 2 3 + + 4 5 * -"]
+["1 -"]
+["-"]
+["9 4 - 3 -"]
+
+@@EXERCISE brackets_matching
+type: program
+allowed: write
+
+@@SUBJECT
+## brackets_matching
+
+### Instructions
+
+Write a **program** that takes any number of arguments. For each argument, display `OK` if the expression is **correctly bracketed**, and `Error` otherwise, followed by a newline.
+
+- The brackets are `()`, `[]` and `{}`. All other characters are ignored.
+- A correctly bracketed expression has each opening bracket closed by the matching closing bracket, in the correct order. An expression without brackets is correctly bracketed.
+- Without arguments, the program displays nothing.
+
+### Usage
+
+```console
+$ ./brackets_matching '(johndoe)' | cat -e
+OK$
+$ ./brackets_matching '([)]' | cat -e
+Error$
+$ ./brackets_matching '' '{[(0 + 0)(1 + 1)](3*(-1)){()}}' | cat -e
+OK$
+OK$
+$ ./brackets_matching
+$
+```
+
+@@SOLUTION
+#include <unistd.h>
+
+static int	check(char *s)
+{
+	char	st[4096];
+	int		top;
+
+	top = 0;
+	while (*s)
+	{
+		if (*s == '(' || *s == '[' || *s == '{')
+		{
+			if (top >= 4096)
+				return (0);
+			st[top++] = *s;
+		}
+		else if (*s == ')' || *s == ']' || *s == '}')
+		{
+			if (top == 0)
+				return (0);
+			top--;
+			if ((*s == ')' && st[top] != '(') || (*s == ']' && st[top] != '[')
+				|| (*s == '}' && st[top] != '{'))
+				return (0);
+		}
+		s++;
+	}
+	return (top == 0);
+}
+
+int	main(int argc, char **argv)
+{
+	int	i;
+
+	i = 1;
+	while (i < argc)
+	{
+		if (check(argv[i++]))
+			write(1, "OK\n", 3);
+		else
+			write(1, "Error\n", 6);
+	}
+	return (0);
+}
+
+@@TEST
+[]
+["(johndoe)"]
+["([)]"]
+["", "{[(0 + 0)(1 + 1)](3*(-1)){()}}"]
+["(", ")", "(()", "())", "[{}]", "{[}]"]
+["no brackets at all", "((((((((((x))))))))))", "]["]
+
+@@EXERCISE insertion_sort
+type: function
+allowed:
+proto: void insertion_sort(int *tab, int n, int steps);
+
+@@SUBJECT
+## insertion_sort
+
+### Instructions
+
+Implement the **insertion sort** algorithm, but only execute its first `steps` iterations.
+
+Insertion sort builds the sorted array one element at a time: iteration `i` (from `1`) takes `tab[i]` and moves it to the left until the part `tab[0..i]` is sorted.
+
+If `steps` is bigger than the number of iterations needed (`n - 1`), the array is simply fully sorted.
+
+### Example
+
+```console
+[3, 5, 7, 2, 1, 6, 8, 4]      original
+[3, 5, 7, 2, 1, 6, 8, 4]      after step 1  (5 is already in place)
+[3, 5, 7, 2, 1, 6, 8, 4]      after step 2  (7 is already in place)
+[2, 3, 5, 7, 1, 6, 8, 4]      after step 3  (2 moved to the front)
+[1, 2, 3, 5, 7, 6, 8, 4]      after step 4
+```
+
+### Expected function
+
+```c
+void insertion_sort(int *tab, int n, int steps);
+```
+
+### Usage
+
+```c
+int t[8] = {3, 5, 7, 2, 1, 6, 8, 4};
+
+insertion_sort(t, 8, 3);
+/* t = {2, 3, 5, 7, 1, 6, 8, 4} */
+```
+
+@@SOLUTION
+void	insertion_sort(int *tab, int n, int steps)
+{
+	int	i;
+	int	j;
+	int	key;
+
+	i = 1;
+	while (i < n && i <= steps)
+	{
+		key = tab[i];
+		j = i - 1;
+		while (j >= 0 && tab[j] > key)
+		{
+			tab[j + 1] = tab[j];
+			j--;
+		}
+		tab[j + 1] = key;
+		i++;
+	}
+}
+
+@@TEST
+int a[20], b[20], o[20];
+for (int k = 0; k < 60; k++)
+{
+	int n = rnd(0, 20), steps = rnd(0, 22);
+	for (int i = 0; i < n; i++) o[i] = a[i] = b[i] = rnd(-20, 20);
+	insertion_sort(a, n, steps);
+	ref_insertion_sort(b, n, steps);
+	CHECK_INTS(F("insertion_sort(%s, %d, %d)", show_ints(o, n), n, steps), a, b, n);
+}
