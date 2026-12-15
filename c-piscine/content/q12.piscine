@@ -3,10 +3,10 @@ title: Binary trees & algorithms
 summary: Recursive data structures, tree traversals, binary search and merge sort.
 
 @@LESSON
-# الكويست 12 — الأشجار الثنائية والخوارزميات
+# Quest 12 — Binary trees and algorithms
 
-## الشجرة الثنائية (binary tree)
-كل عقدة (node) لها **ولدين** بالكثير: يسار (left) ويمين (right).
+## Binary trees
+Each node has at most **two children**: left and right.
 ```c
 typedef struct s_btree
 {
@@ -23,13 +23,13 @@ typedef struct s_btree
      1   6      14
 ```
 
-## شجرة البحث الثنائية (BST)
-القاعدة: كل اللي **يسار** العقدة أصغر منها، وكل اللي **يمينها** أكبر أو يساويها. لما تبي تبحث، كل خطوة تقطع نص الشجرة.
+## Binary search trees (BST)
+The rule: everything to the **left** of a node is smaller than it, and everything to its **right** is greater or equal. When you search, each step cuts away half the tree.
 
-## طرق المرور (traversals)
-الأشجار مصممة للـ recursion:
+## Traversals
+Trees are made for recursion:
 ```c
-void prefix(t_btree *r)   /* العقدة → يسار → يمين */
+void prefix(t_btree *r)   /* node → left → right */
 {
 	if (!r) return ;
 	visit(r);
@@ -37,13 +37,13 @@ void prefix(t_btree *r)   /* العقدة → يسار → يمين */
 	prefix(r->right);
 }
 ```
-| الطريقة | الترتيب | على الشجرة فوق |
+| Traversal | Order | On the tree above |
 |---|---|---|
-| prefix (pre-order) | عقدة، يسار، يمين | 8 3 1 6 10 14 |
-| infix (in-order) | يسار، عقدة، يمين | 1 3 6 8 10 14 ← **مرتّبة!** |
-| suffix (post-order) | يسار، يمين، عقدة | 1 6 3 14 10 8 |
+| prefix (pre-order) | node, left, right | 8 3 1 6 10 14 |
+| infix (in-order) | left, node, right | 1 3 6 8 10 14 ← **sorted!** |
+| suffix (post-order) | left, right, node | 1 6 3 14 10 8 |
 
-## الارتفاع (height / level count)
+## Height (level count)
 ```c
 int levels(t_btree *r)
 {
@@ -52,8 +52,8 @@ int levels(t_btree *r)
 }
 ```
 
-## البحث الثنائي (binary search)
-على مصفوفة **مرتّبة**: قارن بالعنصر اللي في الوسط، وكمّل في النص اللي ممكن يكون فيه الهدف. مليون عنصر يحتاج **20 مقارنة** بس (log₂).
+## Binary search
+On a **sorted** array: compare with the middle element, and continue in the half that may contain the target. A million elements need only **20 comparisons** (log₂).
 ```c
 int lo = 0, hi = n - 1;
 while (lo <= hi)
@@ -66,37 +66,37 @@ while (lo <= hi)
 ```
 
 ## Merge sort
-فرّق تسُد (**divide and conquer**):
-1. قسّم المصفوفة نصين.
-2. رتّب كل نص (recursion).
-3. **ادمج** النصين المرتبين في واحد.
+**Divide and conquer**:
+1. Split the array in two halves.
+2. Sort each half (recursion).
+3. **Merge** the two sorted halves into one.
 
-السرعة `O(n log n)`، مقابل `O(n²)` للـ bubble sort. على 100,000 عنصر، الفرق بين أجزاء من الثانية ودقايق.
+It runs in `O(n log n)`, compared with `O(n²)` for bubble sort. On 100,000 elements, that is the difference between a fraction of a second and minutes.
 
-## كيف تقرأ أي declaration في C
-قاعدة **يمين ثم يسار**: ابدأ من الاسم، وروح **يمين** دام فيه `()` أو `[]`، بعدين **يسار** (`*`). وإذا وصلت قوس `)`، اطلع منه وكمّل:
+## How to read any declaration in C
+The **right, then left** rule: start at the name, go **right** while there is `()` or `[]`, then go **left** (`*`). When you hit a `)`, step out of it and continue:
 ```text
 int *a[5]          a: array[5] of pointer to int
 int (*a)[5]        a: pointer to array[5] of int
 void (*f)(int)     f: pointer to function (int) returning void
 char *(*g(void))[] g: function returning pointer to array[] of pointer to char
 ```
-في الكود الحقيقي، `typedef` يخليها مقروءة:
+In real code, `typedef` makes them readable:
 ```c
 typedef void (*t_handler)(int);
 t_handler handlers[8];
 ```
-(وبتكتب برنامج يشرح الـ declarations في سؤال `dcl` بالامتحان النهائي.)
+(You will write a program that explains declarations in the `dcl` question of the final exam.)
 
-## Hash table: البحث بسرعة
-الشجرة تبحث بـ `O(log n)`. أما الـ **hash table** (الفصل 6 في كتاب K&R) فغالباً `O(1)`:
-1. **دالة hash** تحوّل المفتاح (نص) لرقم: `h = c + 31 * h` على كل حرف.
-2. `h % SIZE` يعطيك رقم **الخانة** (bucket) في مصفوفة.
-3. المفاتيح اللي تطيح في نفس الخانة تنحط في **قائمة مترابطة** (اللي تعلمتها في الكويست 09).
+## Hash tables: fast lookup
+A tree searches in `O(log n)`. A **hash table** (chapter 6 of K&R) is usually `O(1)`:
+1. A **hash function** turns the key (a string) into a number: `h = c + 31 * h` for each character.
+2. `h % SIZE` gives you the **bucket** number in an array.
+3. Keys that land in the same bucket go into a **linked list** (which you learned in quest 09).
 
-**المصفوفة الديناميكية (vector):** مصفوفة تكبر بـ `realloc`. إذا كل مرة تكبّرها **الضعف**، فإضافة عنصر تكلّف `O(1)` في المتوسط (*amortized*).
+**The dynamic array (vector):** an array that grows with `realloc`. If you **double** it each time, adding an element costs `O(1)` on average (*amortized*).
 
-بتلقى هالهياكل كلها في الـ checkpoints: `vec`، `hash_table`، `ft_bsearch`، `ft_qsort`.
+You will find all these structures in the checkpoints: `vec`, `hash_table`, `ft_bsearch`, `ft_qsort`.
 
 @@FILE ft_btree.h
 #ifndef FT_BTREE_H

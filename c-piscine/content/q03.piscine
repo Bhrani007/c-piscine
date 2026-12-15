@@ -3,36 +3,36 @@ title: Strings I
 summary: Copying, checking and transforming strings character by character.
 
 @@LESSON
-# الكويست 03 — النصوص (الجزء الأول)
+# Quest 03 — Strings (part one)
 
-## تذكير: شكل النص في الذاكرة
+## Reminder: what a string looks like in memory
 ```
 char *s = "Piscine";
  index:  0   1   2   3   4   5   6   7
  value: 'P' 'i' 's' 'c' 'i' 'n' 'e' '\0'
 ```
-أغلب تمارين النصوص تمشي على نفس النمط:
+Most string exercises follow the same pattern:
 ```c
 int i = 0;
 while (str[i] != '\0')
 {
-	/* اشتغل على str[i] */
+	/* work on str[i] */
 	i++;
 }
 ```
 
-## النص الثابت والنص اللي تقدر تعدّله
+## Read-only strings and strings you can modify
 ```c
-char *a = "hello";   /* ثابت (read-only): ما تقدر تغيره */
-char b[] = "hello";  /* نسخة في الـ stack: تقدر تغيره */
-b[0] = 'H';          /* صح */
+char *a = "hello";   /* read-only: you can't change it */
+char b[] = "hello";  /* a copy on the stack: you can change it */
+b[0] = 'H';          /* fine */
 a[0] = 'H';          /* crash! */
 ```
-الدوال اللي تعدّل النص (مثل `ft_strupcase`) تستقبل نص قابل للتعديل، وترجع نفس المؤشر.
+Functions that modify a string (like `ft_strupcase`) take a modifiable string and return the same pointer.
 
-## نسخ النصوص
-- `dest` لازم يكون فيه مكان كافي. هذي مسؤولية اللي استدعى الدالة.
-- لا تنسى تحط `'\0'` في الآخر!
+## Copying strings
+- `dest` must have enough room. That is the caller's responsibility.
+- Don't forget to put a `'\0'` at the end!
 ```c
 char *ft_strcpy(char *dest, const char *src)
 {
@@ -47,23 +47,23 @@ char *ft_strcpy(char *dest, const char *src)
 }
 ```
 
-## فحص نوع الحرف (بدون مكتبات)
-| الشرط | الكود |
+## Checking the kind of character (without libraries)
+| Condition | Code |
 |---|---|
-| حرف صغير | `c >= 'a' && c <= 'z'` |
-| حرف كبير | `c >= 'A' && c <= 'Z'` |
-| رقم | `c >= '0' && c <= '9'` |
-| قابل للطباعة | `c >= 32 && c <= 126` |
+| Lowercase letter | `c >= 'a' && c <= 'z'` |
+| Uppercase letter | `c >= 'A' && c <= 'Z'` |
+| Digit | `c >= '0' && c <= '9'` |
+| Printable | `c >= 32 && c <= 126` |
 
-## تحويل حالة الحرف
-الفرق بين `'a'` و`'A'` هو **32** في ASCII:
+## Changing a letter's case
+The difference between `'a'` and `'A'` is **32** in ASCII:
 ```c
 if (c >= 'a' && c <= 'z')
-	c = c - 32;          /* أو: c = c - 'a' + 'A' */
+	c = c - 32;          /* or: c = c - 'a' + 'A' */
 ```
 
-## الأرقام الست عشرية (hexadecimal)
-الأساس 16 يستخدم الرموز `0123456789abcdef`. أي بايت (0 لين 255) ينكتب بخانتين:
+## Hexadecimal numbers
+Base 16 uses the symbols `0123456789abcdef`. Any byte (0 to 255) can be written with two digits:
 ```c
 char *hex = "0123456789abcdef";
 unsigned char c = 10;
@@ -72,15 +72,15 @@ hex[c % 16];   /* 'a' */   →  "0a"
 ```
 
 ## strlcpy
-`strlcpy` نسخة آمنة من `strcpy`: تنسخ **بحد أقصى** `size - 1` حرف، وتحط دايماً `'\0'` (إذا `size > 0`)، و**ترجع طول src كامل**. عن طريق القيمة اللي ترجعها، اللي استدعاها يعرف إذا النسخ انقطع.
+`strlcpy` is a safe version of `strcpy`: it copies **at most** `size - 1` characters, always adds a `'\0'` (if `size > 0`), and **returns the full length of src**. From the return value, the caller can tell whether the copy was truncated.
 
-## C الحديثة: النصوص بأمان
-- **النص الثابت `"hello"` للقراءة بس.** لو كتبت عليه، البرنامج يطيح (segfault). عشان كذا اكتب `const char *s = "hello";` والكومبايلر بيمنعك تعدل عليه.
-- **`gets` انحذفت من اللغة نهائياً (C11):** ما تعرف حجم المكان اللي تكتب فيه، وكانت سبب ثغرات أمنية مشهورة. استخدم `fgets(buf, sizeof buf, stdin)` أو `getline`.
-- **`strcpy` و `strcat` و `sprintf` ما تعرف حجم `dest`.** إذا النص أطول من المكان، تكتب برا حدوده (*buffer overflow*). البدائل اللي فيها الحجم: `strlcpy`/`strlcat` (موجودة في glibc من 2.38) و `snprintf(buf, size, ...)`.
-- **`strncpy` مو "strcpy الآمنة":** إذا النص أطول من `n`، ما تحط `'\0'` في الآخر.
+## Modern C: safe strings
+- **The literal `"hello"` is read-only.** If you write to it, the program crashes (segfault). That is why you should write `const char *s = "hello";` so the compiler stops you from modifying it.
+- **`gets` was removed from the language for good (C11):** it can't know the size of the space it writes to, and it was the cause of famous security holes. Use `fgets(buf, sizeof buf, stdin)` or `getline`.
+- **`strcpy`, `strcat` and `sprintf` don't know the size of `dest`.** If the string is longer than the space, they write past its end (*buffer overflow*). The alternatives that take a size: `strlcpy`/`strlcat` (in glibc since 2.38) and `snprintf(buf, size, ...)`.
+- **`strncpy` is not "the safe strcpy":** if the string is longer than `n`, it does not add a `'\0'` at the end.
 
-> قاعدة ذهبية: أي دالة تكتب في buffer لازم **تعرف حجمه**.
+> Golden rule: any function that writes into a buffer must **know its size**.
 
 @@EXERCISE ft_strcpy
 type: function

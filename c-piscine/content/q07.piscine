@@ -3,74 +3,74 @@ title: Memory: malloc & free
 summary: Dynamic allocation, building new strings and arrays, ft_split.
 
 @@LESSON
-# الكويست 07 — الذاكرة الديناميكية (malloc و free)
+# Quest 07 — Dynamic memory (malloc and free)
 
-## الـ Stack والـ Heap
+## The Stack and the Heap
 | | Stack | Heap |
 |---|---|---|
-| مين يحجز؟ | المترجم، بشكل تلقائي | أنت، بـ `malloc` |
-| متى ينحذف؟ | أول ما تخلص الدالة | لما تسوي `free` |
-| الحجم | صغير (8MB تقريباً) | كبير |
+| Who allocates? | The compiler, automatically | You, with `malloc` |
+| When is it freed? | As soon as the function returns | When you call `free` |
+| Size | Small (about 8MB) | Large |
 
 ```c
 char *bad(void)
 {
 	char buf[10] = "hi";
-	return (buf);     /* غلط! buf ينحذف أول ما تخلص الدالة */
+	return (buf);     /* wrong! buf disappears as soon as the function returns */
 }
 
 char *good(void)
 {
 	char *p = malloc(3);
 	if (!p)
-		return (NULL);   /* malloc ممكن يفشل! */
+		return (NULL);   /* malloc can fail! */
 	p[0] = 'h'; p[1] = 'i'; p[2] = '\0';
-	return (p);          /* اللي استدعى الدالة مسؤول يسوي free(p) */
+	return (p);          /* the caller is responsible for free(p) */
 }
 ```
 
 ## malloc
 ```c
-void *malloc(size_t size);   /* يحجز size بايت، ويرجع NULL لو فشل */
+void *malloc(size_t size);   /* allocates size bytes, returns NULL on failure */
 ```
-- لنص طوله `len`، احجز `len + 1` عشان مكان `'\0'`.
-- لمصفوفة `n` أرقام: `malloc(sizeof(int) * n)`.
-- لمصفوفة نصوص: `malloc(sizeof(char *) * (n + 1))`، والخانة الأخيرة `NULL`.
+- For a string of length `len`, allocate `len + 1` to make room for `'\0'`.
+- For an array of `n` ints: `malloc(sizeof(int) * n)`.
+- For an array of strings: `malloc(sizeof(char *) * (n + 1))`, with `NULL` in the last slot.
 
 ## free
 ```c
-free(p);    /* يرجّع الذاكرة */
+free(p);    /* gives the memory back */
 ```
-- **Memory leak**: حجزت ذاكرة وما سويت لها `free`.
-- **Double free**: سويت `free` مرتين لنفس المؤشر، والبرنامج يطيح.
-- **Use after free**: استخدمت المؤشر بعد ما سويت له `free`.
+- **Memory leak**: you allocated memory and never freed it.
+- **Double free**: you called `free` twice on the same pointer, and the program crashes.
+- **Use after free**: you used the pointer after freeing it.
 
-المصحح يشغّل كودك مع **AddressSanitizer**، فأي تجاوز للحدود أو استخدام بعد `free` يطلع لك مع رقم السطر:
+The grader runs your code with **AddressSanitizer**, so any out-of-bounds access or use after `free` is reported with the line number:
 ```
 ERROR: AddressSanitizer: heap-buffer-overflow
     in ft_strdup ft_strdup.c:12
 ```
 
-## مؤشر على مؤشر لإرجاع مصفوفة
+## A pointer to a pointer to return an array
 ```c
 int ft_ultimate_range(int **range, int min, int max)
 {
-	*range = malloc(...);   /* نكتب في المؤشر اللي عند اللي استدعى الدالة */
+	*range = malloc(...);   /* we write into the caller's pointer */
 	...
 }
 ```
 
-## ft_split: تمرين البسين المشهور
-تقسيم `"  hello  world "` إلى `{"hello", "world", NULL}`:
-1. **احسب** عدد الكلمات.
-2. احجز مصفوفة المؤشرات (عدد الكلمات + 1).
-3. لكل كلمة: احسب طولها، واحجز لها، وانسخها.
-4. حط `NULL` في الآخر.
+## ft_split: the famous piscine exercise
+Splitting `"  hello  world "` into `{"hello", "world", NULL}`:
+1. **Count** the words.
+2. Allocate the array of pointers (number of words + 1).
+3. For each word: compute its length, allocate for it, and copy it.
+4. Put `NULL` at the end.
 
-> فكّر دايماً: "مين بيسوي free لهالذاكرة؟"
+> Always ask yourself: "Who is going to free this memory?"
 
-## C الحديثة: الذاكرة بدون مفاجآت
-**قراءة سطر بأي طول:** كتاب K&R يقرأ السطر في `char line[1000]`، وأي سطر أطول ينقص بصمت. الحين نستخدم `getline` (من POSIX 2008): هي تسوي `malloc`/`realloc` بنفسها:
+## Modern C: memory without surprises
+**Reading a line of any length:** K&R reads a line into `char line[1000]`, and any longer line is silently cut. Today we use `getline` (POSIX 2008): it does the `malloc`/`realloc` itself:
 ```c
 char    *line = nullptr;
 size_t  cap = 0;
@@ -78,23 +78,23 @@ ssize_t len;
 
 while ((len = getline(&line, &cap, stdin)) != -1)
 	printf("%zd: %s", len, line);
-free(line);                       // مرة وحدة في الآخر
+free(line);                       // once, at the end
 ```
 
-**الغلطة الكلاسيكية في `realloc`:**
+**The classic `realloc` mistake:**
 ```c
-p = realloc(p, n);         // ✗ لو فشلت، ترجع NULL والذاكرة القديمة تضيع (leak)
+p = realloc(p, n);         // ✗ if it fails, it returns NULL and the old memory is lost (leak)
 tmp = realloc(p, n);       // ✓
-if (!tmp) { /* p للحين صالح */ }
+if (!tmp) { /* p is still valid */ }
 else p = tmp;
 ```
 
-**`calloc(count, size)` تتحقق من الـ overflow:** `count * size` ممكن يطلع أكبر من `SIZE_MAX`، والـ `calloc` الحقيقية ترجع `NULL` بدل ما تحجز مكان صغير. تقدر تسوي نفس الشي في `ft_calloc`: `if (size && count > SIZE_MAX / size) return (nullptr);`
+**`calloc(count, size)` checks for overflow:** `count * size` can exceed `SIZE_MAX`, and the real `calloc` returns `NULL` instead of allocating a tiny block. You can do the same in `ft_calloc`: `if (size && count > SIZE_MAX / size) return (nullptr);`
 
-**أشياء صغيرة مهمة:**
-- `free(nullptr)` مسموحة وما تسوي شي.
-- بعد `free(p)`، لا تستخدم `p` (*use-after-free*). وإذا بيبقى المؤشر موجود، حطه `nullptr`.
-- `strdup` و `strndup` صاروا جزء من C23 رسمياً (قبلها كانوا POSIX بس).
+**Small things that matter:**
+- `free(nullptr)` is allowed and does nothing.
+- After `free(p)`, don't use `p` (*use-after-free*). If the pointer stays around, set it to `nullptr`.
+- `strdup` and `strndup` are officially part of C23 (before that they were POSIX only).
 
 @@EXERCISE ft_strdup
 type: function

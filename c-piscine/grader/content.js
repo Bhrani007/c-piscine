@@ -5,7 +5,7 @@
 //   @@QUEST q01                 or  @@POOL exam
 //   title: First steps
 //   summary: one line
-//   @@LESSON                    (Arabic markdown, optional)
+//   @@LESSON                    (Markdown, optional)
 //   ...
 //   @@EXERCISE ft_putchar
 //   type: function | program

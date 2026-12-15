@@ -3,57 +3,57 @@ title: Strings II
 summary: Comparing, concatenating, searching, and turning text into numbers and back.
 
 @@LESSON
-# الكويست 04 — النصوص (الجزء الثاني)
+# Quest 04 — Strings (part two)
 
-## مقارنة النصوص: strcmp
-`strcmp(s1, s2)` تمشي حرف حرف، وأول ما تلقى فرق ترجع **الفرق** بين الحرفين (كـ `unsigned char`):
+## Comparing strings: strcmp
+`strcmp(s1, s2)` walks character by character, and as soon as it finds a difference it returns the **difference** between the two characters (as `unsigned char`):
 ```
-strcmp("abc", "abd")  →  'c' - 'd'  = -1   (سالب: s1 أصغر)
-strcmp("abc", "abc")  →  0                 (متساويين)
-strcmp("b",   "a")    →  1                 (موجب: s1 أكبر)
+strcmp("abc", "abd")  →  'c' - 'd'  = -1   (negative: s1 is smaller)
+strcmp("abc", "abc")  →  0                 (equal)
+strcmp("b",   "a")    →  1                 (positive: s1 is bigger)
 strcmp("ab",  "abc")  →  '\0' - 'c' = -99
 ```
-المصحح يتحقق من **الإشارة** بس (سالب / صفر / موجب)، مثل ما يوصف `man strcmp`.
+The grader only checks the **sign** (negative / zero / positive), as described in `man strcmp`.
 
-## الإلصاق: strcat
-تدور على نهاية `dest`، وتنسخ `src` بعدها، وتحط `'\0'`:
+## Concatenation: strcat
+Find the end of `dest`, copy `src` after it, and add a `'\0'`:
 ```c
 char buf[20] = "Hello ";
 ft_strcat(buf, "C");   /* "Hello C" */
 ```
-وهني بعد، `dest` لازم يكون فيه مكان كافي.
+Here too, `dest` must have enough room.
 
-## البحث: strstr
-ترجع مؤشر على **أول مكان** يبدأ فيه `to_find` داخل `str`، أو `NULL` إذا ما لقته. وإذا `to_find` فاضي ترجع `str` نفسه.
+## Searching: strstr
+Returns a pointer to the **first place** where `to_find` starts inside `str`, or `NULL` if it is not found. If `to_find` is empty, it returns `str` itself.
 
-## من نص إلى رقم: atoi
-الخطوات:
-1. تتخطى المسافات البيضاء: `' '`، `\t`، `\n`، `\v`، `\f`، `\r`.
-2. تقرأ الإشارات `+` و`-`. **في نسخة البسين** نعدّ كل `-`: إذا عددها فردي يصير الرقم سالب.
-3. تقرأ الأرقام وتبني العدد:
+## From a string to a number: atoi
+The steps:
+1. Skip whitespace: `' '`, `\t`, `\n`, `\v`, `\f`, `\r`.
+2. Read the `+` and `-` signs. **In the piscine version** we count every `-`: if there is an odd number of them, the number is negative.
+3. Read the digits and build the number:
 ```c
 result = result * 10 + (str[i] - '0');
 ```
 
-## من رقم إلى نص بأي أساس
-| الأساس | الرموز |
+## From a number to a string in any base
+| Base | Symbols |
 |---|---|
 | 2 | `"01"` |
-| 8 | `"poneyvif"` (أي رموز تبيها!) |
+| 8 | `"poneyvif"` (any symbols you like!) |
 | 10 | `"0123456789"` |
 | 16 | `"0123456789ABCDEF"` |
 
-القاعدة: الرقم `n` في الأساس `b`:
+The rule for the number `n` in base `b`:
 ```c
 if (n >= b)
 	putnbr_base(n / b);
 putchar(base[n % b]);
 ```
 
-متى يكون الأساس **غير صالح**؟ إذا كان فاضي أو فيه رمز واحد، أو فيه رمز مكرر، أو فيه `+` أو `-`.
+When is a base **invalid**? When it is empty or has only one symbol, when a symbol repeats, or when it contains `+` or `-`.
 
-## C الحديثة: التحويل مع التحقق من الأخطاء
-`atoi` ما تقدر تقول لك إن صار خطأ: `atoi("0")` و `atoi("hello")` الاثنين يرجعون `0`، و `atoi("99999999999")` نتيجتها undefined. في الكود الحقيقي نستخدم `strtol`:
+## Modern C: conversion with error checking
+`atoi` can't tell you that something went wrong: `atoi("0")` and `atoi("hello")` both return `0`, and the result of `atoi("99999999999")` is undefined. In real code we use `strtol`:
 ```c
 #include <errno.h>
 #include <stdlib.h>
@@ -61,13 +61,13 @@ putchar(base[n % b]);
 char *end;
 errno = 0;
 long v = strtol(s, &end, 10);
-if (end == s)          { /* ما فيه ولا رقم */ }
-else if (*end != '\0') { /* فيه شي بعد الرقم */ }
-else if (errno == ERANGE) { /* الرقم كبير واجد */ }
+if (end == s)          { /* no digits at all */ }
+else if (*end != '\0') { /* something after the number */ }
+else if (errno == ERANGE) { /* the number is too big */ }
 ```
-الطريقة الحديثة إن الدالة ترجع **هل نجحت** (`bool`)، وتكتب النتيجة في مؤشر. بتشوف هالفكرة في أسئلة الامتحانات (`htoi`، `parse_c_int`).
+The modern approach is for the function to return **whether it succeeded** (`bool`) and write the result through a pointer. You will see this idea in the exam questions (`htoi`, `parse_c_int`).
 
-**`strcmp` والحروف فوق 127:** المقارنة الصحيحة تكون على `unsigned char`، لأن `char` ممكن يكون سالب. والمهم في نتيجة `strcmp` **إشارتها** بس (سالب، صفر، موجب)، مو قيمتها.
+**`strcmp` and characters above 127:** the correct comparison is on `unsigned char`, because `char` can be negative. And what matters in the result of `strcmp` is only its **sign** (negative, zero, positive), not its value.
 
 @@EXERCISE ft_strcmp
 type: function

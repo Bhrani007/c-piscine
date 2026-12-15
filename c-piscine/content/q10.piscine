@@ -3,31 +3,31 @@ title: Function pointers
 summary: Pass behaviour as a parameter: foreach, map, count_if, custom sorting.
 
 @@LESSON
-# الكويست 10 — مؤشرات الدوال (Function pointers)
+# Quest 10 — Function pointers
 
-## الدالة لها عنوان بعد!
-مثل ما المتغير له عنوان في الذاكرة، الدالة بعد لها عنوان. وتقدر تخزنه في متغير وتمرره لدالة ثانية.
+## Functions have an address too!
+Just like a variable has an address in memory, so does a function. You can store it in a variable and pass it to another function.
 
 ```c
 int add(int a, int b) { return (a + b); }
 
-int (*op)(int, int);   /* op: مؤشر على دالة تاخذ int,int وترجع int */
-op = &add;             /* أو op = add; */
+int (*op)(int, int);   /* op: a pointer to a function that takes int,int and returns int */
+op = &add;             /* or op = add; */
 printf("%d\n", op(2, 3));   /* 5 */
 ```
 
-### كيف تقرأ الكتابة الغريبة هذي؟
+### How do you read this strange syntax?
 ```
 int (*op)(int, int)
  │    │      │
- │    │      └─ الـ parameters
- │    └─ op مؤشر (الأقواس ضرورية!)
- └─ نوع القيمة اللي ترجع
+ │    │      └─ the parameters
+ │    └─ op is a pointer (the parentheses are required!)
+ └─ the return type
 ```
-بدون الأقواس، `int *op(int, int)` تصير دالة ترجع `int *`. وهذا شي ثاني تماماً.
+Without the parentheses, `int *op(int, int)` is a function that returns `int *`. That is something completely different.
 
-## ليش مفيدة؟
-تخلّيك تكتب دالة **عامة**، واللي يستدعيها يحدد السلوك:
+## Why is it useful?
+It lets you write a **generic** function, where the caller decides the behavior:
 ```c
 void ft_foreach(int *tab, int length, void (*f)(int))
 {
@@ -35,39 +35,39 @@ void ft_foreach(int *tab, int length, void (*f)(int))
 		f(tab[i]);
 }
 
-ft_foreach(tab, 5, &ft_putnbr);    /* يطبع كل عنصر */
+ft_foreach(tab, 5, &ft_putnbr);    /* prints every element */
 ```
 
-## ترتيب بمقارنة مخصصة
-هذي نفس فكرة `qsort` في المكتبة القياسية:
+## Sorting with a custom comparison
+This is the same idea as `qsort` in the standard library:
 ```c
 void ft_advanced_sort_string_tab(char **tab, int (*cmp)(char *, char *));
 
-ft_advanced_sort_string_tab(words, &ft_strcmp);       /* أبجدي */
-ft_advanced_sort_string_tab(words, &cmp_by_length);   /* حسب الطول */
+ft_advanced_sort_string_tab(words, &ft_strcmp);       /* alphabetical */
+ft_advanced_sort_string_tab(words, &cmp_by_length);   /* by length */
 ```
-الـ `cmp` ترجع رقم موجب إذا الأول لازم يجي **بعد** الثاني.
+`cmp` returns a positive number if the first must come **after** the second.
 
-## typedef يسهّل الكتابة
+## typedef makes it easier to write
 ```c
 typedef int (*t_cmp)(char *, char *);
 void sort(char **tab, t_cmp cmp);
 ```
 
-## مصفوفة دوال (فكرة متقدمة)
+## An array of functions (advanced idea)
 ```c
 int (*ops[])(int, int) = {add, sub, mul};
 ops[1](10, 3);   /* sub → 7 */
 ```
-هذي تقدر تستخدمها بدل سلسلة `if/else` في برنامج مثل `do_op`.
+You can use this instead of a chain of `if/else` in a program like `do_op`.
 
 ## reduce (fold)
-تجمع المصفوفة كلها في قيمة وحدة:
+Combines the whole array into a single value:
 ```
 reduce({1, 2, 3, 4}, 0, add) = ((((0+1)+2)+3)+4) = 10
 ```
 
-## `qsort` و `bsearch`: مؤشرات الدوال في المكتبة القياسية
+## `qsort` and `bsearch`: function pointers in the standard library
 ```c
 #include <stdlib.h>
 
@@ -75,15 +75,15 @@ int cmp_int(const void *a, const void *b)
 {
 	int x = *(const int *)a;
 	int y = *(const int *)b;
-	return ((x > y) - (x < y));          // ✓ دايماً -1 أو 0 أو 1
+	return ((x > y) - (x < y));          // ✓ always -1, 0 or 1
 }
 
 int tab[] = {5, 2, 9, 1};
 qsort(tab, 4, sizeof(int), cmp_int);
 ```
-> **لا تكتب `return (x - y);`!** لو `x = INT_MAX` و `y = -1`، صار overflow، والنتيجة undefined.
+> **Don't write `return (x - y);`!** If `x = INT_MAX` and `y = -1`, it overflows, and the result is undefined.
 
-`qsort` تستقبل **مؤشرات على العناصر**. فإذا المصفوفة `char *words[]`، كل عنصر نوعه `char *`، والمقارنة تستقبل `char *const *`:
+`qsort` passes **pointers to the elements**. So if the array is `char *words[]`, each element has the type `char *`, and the comparison receives `char *const *`:
 ```c
 int cmp_str(const void *a, const void *b)
 {
@@ -91,8 +91,8 @@ int cmp_str(const void *a, const void *b)
 }
 ```
 
-## الدوال بعدد arguments متغير (`...`)
-`printf` تستقبل أي عدد من الـ arguments. تقدر تكتب مثلها بـ `<stdarg.h>` (الفصل 7 في كتاب K&R):
+## Functions with a variable number of arguments (`...`)
+`printf` accepts any number of arguments. You can write one like it with `<stdarg.h>` (chapter 7 of K&R):
 ```c
 #include <stdarg.h>
 
@@ -101,14 +101,14 @@ int sum(int count, ...)
 	va_list ap;
 	int     total = 0;
 
-	va_start(ap, count);            // C23: تقدر تكتب va_start(ap) بس
+	va_start(ap, count);            // C23: you can write just va_start(ap)
 	for (int i = 0; i < count; i++)
-		total += va_arg(ap, int);   // لازم تعطيه النوع الصحيح
+		total += va_arg(ap, int);   // you must give it the correct type
 	va_end(ap);
 	return (total);
 }
 ```
-الدالة **ما تعرف** كم argument وصلها ولا أنواعهم: لازم تعرف من شي ثاني (عدد مثل `count`، أو format مثل `printf`). وإذا النوع غلط، النتيجة undefined. هذي الأداة اللي بتحتاجها في سؤال `mini_printf`.
+The function **doesn't know** how many arguments it received or their types: it has to learn that from something else (a count like `count`, or a format like `printf`). If the type is wrong, the result is undefined. This is the tool you will need for the `mini_printf` question.
 
 @@EXERCISE ft_foreach
 type: function

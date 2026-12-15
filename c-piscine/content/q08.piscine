@@ -3,9 +3,9 @@ title: Structs, enums & headers
 summary: Group data with struct, name it with typedef, list choices with enum.
 
 @@LESSON
-# الكويست 08 — struct و typedef و enum و ملفات الـ header
+# Quest 08 — struct, typedef, enum and header files
 
-## struct: تجميع بيانات مع بعض
+## struct: grouping data together
 ```c
 struct s_point
 {
@@ -18,7 +18,7 @@ p.x = 3;
 p.y = 4;
 ```
 
-## typedef: اسم أقصر
+## typedef: a shorter name
 ```c
 typedef struct s_point
 {
@@ -28,23 +28,23 @@ typedef struct s_point
 
 t_point p = {3, 4};
 ```
-في البسين نستخدم هالتسمية: `s_` للـ struct، و`t_` للنوع (type)، و`e_` للـ enum.
+In the piscine we use this naming: `s_` for the struct, `t_` for the type, and `e_` for the enum.
 
-## النقطة `.` والسهم `->`
+## The dot `.` and the arrow `->`
 ```c
 t_point  p;
 t_point *ptr = &p;
 
-p.x = 1;        /* متغير struct عادي */
-ptr->x = 1;     /* مؤشر على struct  ←  نفس (*ptr).x */
+p.x = 1;        /* a plain struct variable */
+ptr->x = 1;     /* a pointer to a struct  ←  same as (*ptr).x */
 ```
 
-## تمرير struct لدالة
+## Passing a struct to a function
 ```c
-void move_copy(t_point p)   { p.x++; }    /* يعدل نسخة، والأصل ما يتغير */
-void move_real(t_point *p)  { p->x++; }   /* يعدل الأصل */
+void move_copy(t_point p)   { p.x++; }    /* modifies a copy, the original is unchanged */
+void move_real(t_point *p)  { p->x++; }   /* modifies the original */
 ```
-والدالة تقدر ترجع struct كامل:
+And a function can return a whole struct:
 ```c
 t_point ft_point_new(int x, int y)
 {
@@ -55,7 +55,7 @@ t_point ft_point_new(int x, int y)
 }
 ```
 
-## struct داخل struct ومصفوفة structs
+## A struct inside a struct, and an array of structs
 ```c
 typedef struct s_rect { t_point pos; int w; int h; } t_rect;
 r.pos.x = 0;
@@ -64,12 +64,12 @@ t_student class[30];
 class[2].age = 19;
 ```
 
-## enum: أسماء للأرقام
+## enum: names for numbers
 ```c
 typedef enum e_day { MONDAY, TUESDAY, WEDNESDAY } t_day;
 /* MONDAY = 0, TUESDAY = 1, WEDNESDAY = 2 */
 ```
-تقدر تستخدمه في `switch`:
+You can use it in a `switch`:
 ```c
 switch (d)
 {
@@ -78,8 +78,8 @@ switch (d)
 }
 ```
 
-## ملفات الـ header (.h)
-الـ header فيه **التعريفات** اللي تحتاجها أكثر من ملف (structs و prototypes):
+## Header files (.h)
+A header holds the **declarations** that more than one file needs (structs and prototypes):
 ```c
 #ifndef FT_STRUCT_H
 # define FT_STRUCT_H
@@ -88,35 +88,35 @@ typedef struct s_point { int x; int y; } t_point;
 
 #endif
 ```
-الحماية بـ `#ifndef` تمنع إن الملف ينضاف مرتين.
+The `#ifndef` guard stops the file from being included twice.
 
-في هالكويست **الـ header موجود عندك** (`ft_struct.h`)، وأنت تسوي له `#include "ft_struct.h"` في ملفك. لا تعيد تعريف الـ structs في ملفك.
+In this quest **the header is given to you** (`ft_struct.h`), and you `#include "ft_struct.h"` in your file. Don't redefine the structs in your file.
 
-## C الحديثة: initializers، union، bit-fields
-**Designated initializers (C99):** تعطي القيم بالاسم، وأي حقل تنساه يصير صفر:
+## Modern C: initializers, union, bit-fields
+**Designated initializers (C99):** give values by name, and any field you leave out becomes zero:
 ```c
 t_point p = {.x = 3, .y = 4};
-t_point zero = {};                       // C23: الكل صفر (قبلها {0})
+t_point zero = {};                       // C23: all zero (before: {0})
 ft_point_move(&p, 1, 1);
-return ((t_point){.x = x, .y = y});      // compound literal: struct بدون اسم متغير
+return ((t_point){.x = x, .y = y});      // compound literal: a struct with no variable name
 ```
 
-**`union`:** كل الحقول تتشارك **نفس المكان** في الذاكرة، وحجمه حجم أكبر حقل. تستخدمه لما القيمة تكون نوع واحد من عدة أنواع:
+**`union`:** all the fields share **the same place** in memory, and its size is the size of the largest field. Use it when a value is one of several types:
 ```c
 typedef enum e_kind { K_INT, K_TEXT } t_kind;
 
 typedef struct s_value
 {
-	t_kind	kind;          // يقول لك أي حقل صالح الحين
+	t_kind	kind;          // tells you which field is valid right now
 	union
 	{
 		int		i;
 		char	*text;
-	};                     // union بدون اسم (C11)
+	};                     // anonymous union (C11)
 }	t_value;
 ```
 
-**Bit-fields:** حقول بعدد بِتّات محدد، مفيدة للـ flags:
+**Bit-fields:** fields with a fixed number of bits, useful for flags:
 ```c
 struct s_flags
 {
@@ -125,9 +125,9 @@ struct s_flags
 };
 ```
 
-**تحقق وقت الكومبايل (C11/C23):** `static_assert(sizeof(t_point) == 8);`. وإذا الشرط غلط، الكود ما يتكومبايل أصلاً.
+**Compile-time checks (C11/C23):** `static_assert(sizeof(t_point) == 8);`. If the condition is false, the code doesn't compile at all.
 
-**enum بحجم محدد (C23):** `enum e_day : uint8_t { MON, TUE };`
+**An enum with a fixed size (C23):** `enum e_day : uint8_t { MON, TUE };`
 
 @@FILE ft_struct.h
 #ifndef FT_STRUCT_H
