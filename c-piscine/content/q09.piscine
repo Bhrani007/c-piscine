@@ -3,10 +3,10 @@ title: Linked lists
 summary: Chains of nodes in the heap: create, walk, insert, reverse, remove, free.
 
 @@LESSON
-# الكويست 09 — القوائم المترابطة (Linked lists)
+# Quest 09 — Linked lists
 
-## ليش نحتاجها؟
-المصفوفة حجمها **ثابت** وعناصرها ورا بعض في الذاكرة. أما القائمة المترابطة فتكبر وتصغر بحرية: كل عنصر (**node**) فيه البيانات، ومعاها مؤشر على العنصر اللي بعده.
+## Why do we need them?
+An array has a **fixed** size and its elements sit next to each other in memory. A linked list grows and shrinks freely: each element (**node**) holds the data, along with a pointer to the next element.
 
 ```c
 typedef struct s_list
@@ -25,49 +25,49 @@ begin
 └──────┴────┘   └──────┴────┘   └──────┴──────┘
 ```
 
-## void * : مؤشر على "أي شي"
-`data` نوعها `void *`، يعني تقدر تخزن فيها عنوان int أو نص أو struct. وعشان تستخدمها تحوّلها (cast):
+## void * : a pointer to "anything"
+`data` has the type `void *`, which means you can store the address of an int, a string or a struct in it. To use it, you convert it (cast):
 ```c
 int *n = (int *)elem->data;
 ```
 
-## المرور على القائمة
+## Walking the list
 ```c
 t_list *cur = begin;
 while (cur)
 {
-	/* اشتغل على cur->data */
+	/* work on cur->data */
 	cur = cur->next;
 }
 ```
 
-## ليش `t_list **begin_list`؟
-لما الدالة تحتاج **تغيّر بداية القائمة** (مثل الإضافة في البداية أو الحذف)، لازم تاخذ عنوان المؤشر:
+## Why `t_list **begin_list`?
+When a function needs to **change the start of the list** (like adding at the front, or removing), it has to take the address of the pointer:
 ```c
 void ft_list_push_front(t_list **begin_list, void *data)
 {
 	t_list *e = ft_create_elem(data);
 	e->next = *begin_list;
-	*begin_list = e;     /* غيّرنا المؤشر اللي عند اللي استدعى الدالة */
+	*begin_list = e;     /* we changed the caller's pointer */
 }
 ```
 
-## عكس القائمة (reverse)
-تحتاج ثلاث مؤشرات: `prev` و`cur` و`next`:
+## Reversing the list
+You need three pointers: `prev`, `cur` and `next`:
 ```
 NULL ← A    B → C → NULL
        ▲    ▲
      prev  cur
 ```
-في كل خطوة: `next = cur->next; cur->next = prev; prev = cur; cur = next;`
+At each step: `next = cur->next; cur->next = prev; prev = cur; cur = next;`
 
-## الحذف من القائمة
-أصعب حالة هي إنك تحذف **أول** عنصر. الحل: استخدم `t_list **` وامشِ بمؤشر على المؤشر:
+## Removing from the list
+The hardest case is removing the **first** element. The solution: use `t_list **` and walk with a pointer to the pointer:
 ```c
 t_list **pp = begin_list;
 while (*pp)
 {
-	if (يجب حذف *pp)
+	if (/* *pp must be removed */)
 	{
 		t_list *dead = *pp;
 		*pp = dead->next;
@@ -78,21 +78,21 @@ while (*pp)
 }
 ```
 
-## مؤشرات الدوال (مقدمة)
-`void (*f)(void *)` معناه: f مؤشر على دالة تاخذ `void *` وما ترجع شي.
+## Function pointers (introduction)
+`void (*f)(void *)` means: f is a pointer to a function that takes a `void *` and returns nothing.
 ```c
 void ft_list_foreach(t_list *begin_list, void (*f)(void *));
 ft_list_foreach(list, &print_data);
 ```
 
-> `ft_list_clear` يتصحح مع **كاشف التسريب (LeakSanitizer)**: أي node ما سويت له `free` يطيّح التمرين.
+> `ft_list_clear` is graded with the **leak detector (LeakSanitizer)**: any node you don't free fails the exercise.
 
-## C الحديثة: prototypes كاملة لمؤشرات الدوال
-كتب وكود قديم يكتبون `int (*cmp)()`. قبل C23 كانت تعني "دالة ترجع int، والـ arguments ما ينفحصون". من C23 صارت تعني **دالة بدون arguments**، يعني الكود القديم ما يتكومبايل. اكتب الـ prototype كامل:
+## Modern C: full prototypes for function pointers
+Old books and code write `int (*cmp)()`. Before C23 this meant "a function returning int, whose arguments are not checked". Since C23 it means **a function with no arguments**, so the old code doesn't compile. Write the full prototype:
 ```c
 int (*cmp)(const void *, const void *)
 ```
-و `const void *` لأن المقارنة **تقرأ بس**. نفس الشكل اللي تستخدمه `qsort` و `bsearch` في المكتبة القياسية، فدالة المقارنة اللي تكتبها تشتغل معهم بعد.
+And `const void *` because the comparison **only reads**. It is the same shape that `qsort` and `bsearch` use in the standard library, so the comparison function you write works with them too.
 
 @@FILE ft_list.h
 #ifndef FT_LIST_H

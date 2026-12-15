@@ -3,84 +3,84 @@ title: Math & recursion
 summary: Loops versus recursion, factorials, powers, Fibonacci, primes and bases.
 
 @@LESSON
-# الكويست 05 — الرياضيات والـ Recursion
+# Quest 05 — Math and Recursion
 
-## ويش هو الـ recursion؟
-الدالة **تنادي نفسها** على مشكلة أصغر، لين توصل لحالة سهلة تعرف جوابها (**base case**).
+## What is recursion?
+A function **calls itself** on a smaller problem, until it reaches an easy case whose answer it knows (the **base case**).
 ```c
 int ft_recursive_factorial(int nb)
 {
 	if (nb < 0)
-		return (0);          /* حالة خطأ */
+		return (0);          /* error case */
 	if (nb <= 1)
 		return (1);          /* base case */
 	return (nb * ft_recursive_factorial(nb - 1));
 }
 ```
-تخيّل التنفيذ:
+Picture the execution:
 ```
 fact(4) = 4 * fact(3)
               = 3 * fact(2)
                     = 2 * fact(1)
                           = 1
 ```
-> بدون base case، الدالة تنادي نفسها للأبد لين الـ **stack overflow** يطيّح البرنامج.
+> Without a base case, the function calls itself forever until a **stack overflow** crashes the program.
 
-## Iterative مقابل Recursive
-| | Iterative (حلقة) | Recursive |
+## Iterative vs Recursive
+| | Iterative (loop) | Recursive |
 |---|---|---|
-| الذاكرة | ثابتة | كل نداء ياخذ مكان في الـ stack |
-| القراءة | أطول شوي | قريب من التعريف الرياضي |
-| السرعة | عادةً أسرع | فيه overhead |
+| Memory | Constant | Each call takes space on the stack |
+| Readability | A bit longer | Close to the mathematical definition |
+| Speed | Usually faster | Has overhead |
 
 ## Fibonacci
 ```
 F(0) = 0, F(1) = 1, F(n) = F(n-1) + F(n-2)
 0 1 1 2 3 5 8 13 21 34 ...
 ```
-النسخة الـ recursive البسيطة **بطيئة جداً** للأرقام الكبيرة، لأنها تعيد نفس الحسابات مرات كثيرة. فكّر ليش.
+The simple recursive version is **very slow** for large numbers, because it repeats the same computations many times. Think about why.
 
-## الجذر التربيعي (بدون math.h)
-جرّب `i = 1, 2, 3...` لين `i * i >= nb`. انتبه للـ overflow: استخدم `long` أو قارن بـ `i <= nb / i`.
+## Square root (without math.h)
+Try `i = 1, 2, 3...` until `i * i >= nb`. Watch out for overflow: use `long` or compare with `i <= nb / i`.
 
-## الأعداد الأولية (prime)
-العدد أولي إذا كان أكبر من 1، وما ينقسم إلا على 1 وعلى نفسه.
-**الحيلة:** ما تحتاج تفحص كل القواسم لين `n`. يكفي لين **√n**: لو `n = a × b`، لازم واحد منهم يكون `≤ √n`.
+## Prime numbers
+A number is prime if it is greater than 1 and divisible only by 1 and itself.
+**The trick:** you don't need to check every divisor up to `n`. Up to **√n** is enough: if `n = a × b`, one of them must be `≤ √n`.
 ```c
 for (long i = 2; i * i <= n; i++)
 	if (n % i == 0)
 		return (0);
 ```
 
-## التحويل من أي أساس (atoi_base)
+## Converting from any base (atoi_base)
 ```
-"ff" في الأساس "0123456789abcdef":
+"ff" in base "0123456789abcdef":
   res = 0
   'f' → 15 → res = 0  * 16 + 15 = 15
   'f' → 15 → res = 15 * 16 + 15 = 255
 ```
-عشان تعرف قيمة الحرف، دوّر على مكانه (index) داخل نص الأساس.
+To find a character's value, look up its position (index) in the base string.
 
-## C الحديثة: الـ overflow و `static`
-**الـ overflow في الأرقام بإشارة (`int`) هو undefined behavior.** `13!` ما يدخل في `int`، والكومبايلر من حقه يفترض إن هالشي ما يصير أبداً. وبعدها ممكن يحذف شروط كتبتها عشان تكشفه، مثل `if (a * b < 0)`. المصحح يشغّل كودك مع `-fsanitize=undefined` ويكشف الـ overflow.
+## Modern C: overflow and `static`
+**Overflow of signed numbers (`int`) is undefined behavior.** `13!` doesn't fit in an `int`, and the compiler is allowed to assume this never happens. It may then delete checks you wrote to detect it, such as `if (a * b < 0)`. The grader runs your code with `-fsanitize=undefined` and catches the overflow.
 
-الحلول الصحيحة:
-- تتحقق **قبل** العملية: `if (a > INT_MAX / b) ...`
-- أو في C23 تستخدم `<stdckdint.h>`:
+The correct solutions:
+- Check **before** the operation: `if (a > INT_MAX / b) ...`
+- Or in C23 use `<stdckdint.h>`:
 ```c
 #include <stdckdint.h>
 int r;
 if (ckd_mul(&r, a, b))
-    /* overflow: r ما ينفع */ ;
+    /* overflow: r is unusable */ ;
 ```
 
-**`static` لها معنيين (من الفصل 4 في كتاب K&R):**
-- على **دالة** أو متغير عام: يصير **خاص بالملف**، وما يشوفه أي ملف ثاني. عشان كذا الدوال المساعدة في الحلول المرجعية كلها `static`.
-- على متغير **داخل دالة**: يحتفظ بقيمته بين استدعاء والثاني، ويتعرّف مرة وحدة بس.
+**`static` has two meanings (from chapter 4 of K&R):**
+- On a **function** or a global variable: it becomes **private to the file**, and no other file can see it. That is why the helper functions in the reference solutions are all `static`.
+- On a variable **inside a function**: it keeps its value between calls, and is initialized only once.
 ```c
 int counter(void)
 {
-	static int n = 0;   // ما يرجع صفر كل مرة
+	static int n = 0;   // not reset to zero on every call
 	return (++n);
 }
 ```

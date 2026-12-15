@@ -15,7 +15,7 @@
   --violet: #8f86c9;
   --white: #ece9f5;
   --mono: 'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', ui-monospace, 'DejaVu Sans Mono', monospace;
-  --arabic: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --sans: 'IBM Plex Sans', 'Noto Sans', 'Segoe UI', system-ui, sans-serif;
   --header: 52px;
 }
 
@@ -204,12 +204,10 @@ svg.map { width: 100%; max-width: 1100px; height: auto; user-select: none; }
 .prose hr { border: 0; border-top: 1px solid var(--line-soft); margin: 24px 0; }
 .prose strong { color: var(--white); font-weight: 600; }
 
-.lesson { direction: rtl; font-family: var(--arabic); font-size: 16px; line-height: 1.95; }
-.lesson h1, .lesson h2, .lesson h3 { font-family: var(--arabic); }
+.lesson { font-family: var(--sans); font-size: 16px; line-height: 1.8; }
+.lesson h1, .lesson h2, .lesson h3 { font-family: var(--sans); }
 .lesson h3 { text-transform: none; letter-spacing: 0; }
-.lesson pre.code, .lesson code { direction: ltr; unicode-bidi: isolate; font-family: var(--mono); }
-.lesson pre.code { text-align: left; }
-.lesson table { direction: rtl; }
+.lesson pre.code, .lesson code { font-family: var(--mono); }
 
 /* syntax colors */
 .cm { color: #6b7280; font-style: italic; }
@@ -265,7 +263,7 @@ svg.map { width: 100%; max-width: 1100px; height: auto; user-select: none; }
 .console .bad { color: var(--pink); }
 .console .warn { color: var(--yellow); }
 .console .dim { color: var(--text-faint); }
-.console .ar { direction: rtl; font-family: var(--arabic); color: var(--text-dim); margin-top: 10px; font-size: 13.5px; }
+.console .hint-msg { font-family: var(--sans); color: var(--text-dim); margin-top: 10px; font-size: 13.5px; }
 
 /* the editor itself */
 .editor { position: relative; display: flex; background: #141416; overflow: hidden; font-family: var(--mono); font-size: 13.5px; line-height: 21px; tab-size: 4; -moz-tab-size: 4; }
@@ -289,7 +287,7 @@ svg.map { width: 100%; max-width: 1100px; height: auto; user-select: none; }
 
 /* ---------- checkpoint ---------- */
 .cp-hero { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: start; }
-.rules { list-style: none; padding: 0; margin: 18px 0; direction: rtl; font-family: var(--arabic); font-size: 15px; line-height: 1.9; color: var(--text); }
+.rules { list-style: none; padding: 0; margin: 18px 0; font-family: var(--sans); font-size: 15px; line-height: 1.9; color: var(--text); }
 .rules li::before { content: '◆'; color: var(--teal); margin-left: 10px; font-size: 10px; }
 .score-ring { width: 150px; height: 150px; }
 .history { margin-top: 30px; font-size: 12px; color: var(--text-dim); }

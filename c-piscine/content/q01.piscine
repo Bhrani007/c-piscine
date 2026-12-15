@@ -3,10 +3,10 @@ title: Hello, write
 summary: Your first C files: compiling, write(), characters and loops.
 
 @@LESSON
-# الكويست 01 — أول خطوة في C
+# Quest 01 — Your first steps in C
 
-## ويش هي لغة C؟
-لغة C لغة **مُترجَمة (compiled)**: تكتب الكود في ملف `.c`، والمترجم `gcc` يحوّله لبرنامج تنفيذي يفهمه المعالج مباشرة. ما فيه مفسّر يشغّل الكود سطر سطر مثل Python أو JS.
+## What is C?
+C is a **compiled** language: you write code in a `.c` file, and the compiler `gcc` turns it into an executable that the processor runs directly. There is no interpreter running the code line by line like Python or JS.
 
 ```c
 #include <unistd.h>
@@ -24,38 +24,38 @@ $ ./hello
 Hello
 ```
 
-- `#include <unistd.h>` يجيب تعريف الدالة `write`.
-- `main` هي نقطة بداية أي برنامج.
-- `return (0)` يعني البرنامج خلص بدون أخطاء.
-- الفلاقات `-Wall -Wextra -Werror` تخلي أي تحذير يصير **خطأ**. نفس قوانين البسين: الكود لازم يكون نظيف.
+- `#include <unistd.h>` brings in the declaration of `write`.
+- `main` is where every program starts.
+- `return (0)` means the program finished without errors.
+- The flags `-Wall -Wextra -Werror` turn every warning into an **error**. Same rules as the piscine: your code must be clean.
 
-## الدالة write
+## The write function
 ```c
 ssize_t write(int fd, const void *buf, size_t count);
 ```
-| المعامل | معناه |
+| Parameter | Meaning |
 |---|---|
-| `fd` | وين تكتب: `1` = الشاشة (stdout)، `2` = الأخطاء (stderr) |
-| `buf` | عنوان البيانات اللي تبي تكتبها |
-| `count` | كم بايت |
+| `fd` | Where to write: `1` = the screen (stdout), `2` = errors (stderr) |
+| `buf` | The address of the data you want to write |
+| `count` | How many bytes |
 
-في هالكويست **ممنوع** `printf`. المسموح بس `write`. ليش؟ لأن `printf` تخبي عنك كل الشغل، وإحنا نبيك تفهم كيف ينطبع الحرف والرقم بنفسك.
+In this quest `printf` is **forbidden**. Only `write` is allowed. Why? Because `printf` hides all the work from you, and we want you to understand how a character or a number gets printed yourself.
 
-## الحروف (char) وجدول ASCII
-`char` بايت واحد، وهو في الحقيقة **رقم**. الحرف `'a'` = 97، و`'0'` = 48، و`'\n'` = 10.
+## Characters (char) and the ASCII table
+A `char` is one byte, and it is really a **number**. The character `'a'` = 97, `'0'` = 48, and `'\n'` = 10.
 
 ```c
 char c = 'a';
-c = c + 1;          /* c صار 'b' */
-char d = '0' + 7;   /* d صار '7' */
+c = c + 1;          /* c is now 'b' */
+char d = '0' + 7;   /* d is now '7' */
 ```
 
-عشان تطبع حرف واحد:
+To print a single character:
 ```c
-write(1, &c, 1);    /* &c = عنوان المتغير c */
+write(1, &c, 1);    /* &c = the address of the variable c */
 ```
 
-## الحلقات (loops)
+## Loops
 ```c
 char c = 'a';
 while (c <= 'z')
@@ -64,53 +64,53 @@ while (c <= 'z')
 	c++;
 }
 ```
-وفيه `for` بعد:
+There is also `for`:
 ```c
 for (int i = 0; i < 10; i++)
 	...
 ```
 
-## الدوال (functions)
+## Functions
 ```c
 void ft_putchar(char c)
 {
 	write(1, &c, 1);
 }
 ```
-- `void` يعني الدالة ما ترجع قيمة.
-- البرامج الكبيرة تتقسم لدوال صغيرة، وكل دالة تسوي شي واحد.
+- `void` means the function returns no value.
+- Big programs are split into small functions, and each function does one thing.
 
-## كيف يصحح الموقع تمرينك؟
-1. أغلب التمارين **دوال (function)**: تسلّم ملف فيه الدالة بس، **بدون main**. المصحح يضيف main خاص فيه ويختبر دالتك بقيم كثيرة، بعضها عشوائي.
-2. بعض التمارين **برامج (program)**: هني تكتب `main` بنفسك.
-3. يتم الترجمة بـ `-Wall -Wextra -Werror`، فأي متغير ما استخدمته يطيّح التمرين.
-4. أي دالة مو موجودة في "Allowed functions" يعتبرها المصحح **غش** ويرفض الحل.
+## How does the site grade your exercise?
+1. Most exercises are **functions**: you submit a file with just the function, **without main**. The grader adds its own main and tests your function with many values, some of them random.
+2. Some exercises are **programs**: there you write `main` yourself.
+3. Code is compiled with `-Wall -Wextra -Werror`, so a single unused variable fails the exercise.
+4. Any function not listed in "Allowed functions" is treated as **cheating** and the solution is rejected.
 
-## الأرقام السالبة و INT_MIN
-`int` يتسع من `-2147483648` لين `2147483647`. انتبه: لو سويت `-n` على `-2147483648` بيصير overflow، لأن `2147483648` ما يتسع في `int`. هالمشكلة بتواجهك في `ft_putnbr`.
+## Negative numbers and INT_MIN
+An `int` holds values from `-2147483648` to `2147483647`. Careful: doing `-n` on `-2147483648` overflows, because `2147483648` does not fit in an `int`. You will hit this problem in `ft_putnbr`.
 
-> نصيحة البسين: اقرأ الـ subject مرتين، وجرّب الكود في جهازك بـ main حقك قبل لا تسلّم.
+> Piscine tip: read the subject twice, and test your code on your machine with your own main before you submit.
 
-## C الحديثة: أي نسخة من C نتعلم؟
-لغة C تطورت كثير من أول كتاب لها (*The C Programming Language* لـ Kernighan و Ritchie، 1978 ثم 1988):
+## Modern C: which version of C are we learning?
+C has changed a lot since its first book (*The C Programming Language* by Kernighan and Ritchie, 1978 and then 1988):
 
-| السنة | النسخة | أهم شي جابته |
+| Year | Version | Main additions |
 |---|---|---|
-| 1989 | C89 / ANSI C | أول معيار رسمي، الـ prototypes |
-| 1999 | C99 | تعليقات `//`، `for (int i = 0; ...)`، `bool`، `stdint.h`، `snprintf` |
-| 2011 | C11 | `static_assert`، حذف `gets` نهائياً |
-| 2018 | C17 | تصحيحات |
-| 2024 | **C23** | `bool`/`true`/`false` كلمات محجوزة، `nullptr`، `0b1010`، `1'000'000`، `typeof`، `<stdbit.h>`، `<stdckdint.h>` |
+| 1989 | C89 / ANSI C | The first official standard, prototypes |
+| 1999 | C99 | `//` comments, `for (int i = 0; ...)`, `bool`, `stdint.h`, `snprintf` |
+| 2011 | C11 | `static_assert`, `gets` removed for good |
+| 2018 | C17 | Fixes |
+| 2024 | **C23** | `bool`/`true`/`false` as keywords, `nullptr`, `0b1010`, `1'000'000`, `typeof`, `<stdbit.h>`, `<stdckdint.h>` |
 
-المنصة هذي تصحح بـ **`gcc -std=gnu23 -Wall -Wextra -Werror`**، يعني C23 (هي نفسها اللغة الافتراضية في gcc 15).
+This platform grades with **`gcc -std=gnu23 -Wall -Wextra -Werror`**, that is C23 (the default language in gcc 15).
 
-**أشياء قديمة تشوفها في الكتب ولا تسويها:**
-- `main()` بدون نوع: لازم تكتب `int main(void)` أو `int main(int argc, char **argv)`.
-- تعريف الدالة على الطريقة القديمة (`int f(a, b) int a, b; { ... }`): انحذف من C23.
-- `int f();` بدون شي بين القوسين كانت تعني "أي عدد من الـ arguments". من C23 صارت تعني **ولا argument**، مثل `(void)`.
-- كل التحذيرات (warnings) أخطاء هنا: التحذير غالباً bug ينتظر.
+**Old things you will see in books but should not do:**
+- `main()` with no type: write `int main(void)` or `int main(int argc, char **argv)`.
+- Old-style function definitions (`int f(a, b) int a, b; { ... }`): removed in C23.
+- `int f();` with nothing between the parentheses used to mean "any number of arguments". Since C23 it means **no arguments**, like `(void)`.
+- Every warning is an error here: a warning is usually a bug waiting to happen.
 
-> **عن الأسلوب:** الحلول المرجعية مكتوبة بأسلوب البسين (المتغيرات في أول الدالة، `return (x);`). هذا مجرد أسلوب، و C الحديثة تسمح تعرّف المتغير وقت ما تحتاجه: `for (int i = 0; i < n; i++)`. المصحح يقبل الاثنين.
+> **About style:** the reference solutions are written in piscine style (variables at the top of the function, `return (x);`). That is only a style, and modern C lets you declare a variable when you need it: `for (int i = 0; i < n; i++)`. The grader accepts both.
 
 @@EXERCISE ft_putchar
 type: function

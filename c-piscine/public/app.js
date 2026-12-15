@@ -323,9 +323,9 @@
 
     const t = totals();
     app.innerHTML = `<div class="map-page">
-      <p class="map-intro" dir="rtl" style="font-family:var(--arabic);font-size:15px">
-        بسين لغة C: <b>12 كويست</b> كل واحد فيه شرح وتمارين، وبعد كل 3 كويستات <b>Checkpoint</b> (امتحان بالمستويات).
-        اضغط على أي نجمة عشان تبدأ. حللت <b>${t.done}</b> من <b>${t.total}</b> تمرين.
+      <p class="map-intro" style="font-family:var(--sans);font-size:15px">
+        The C piscine: <b>12 quests</b>, each with a lesson and exercises, and a <b>Checkpoint</b> (a levelled exam) after every 3 quests.
+        Click any star to start. You have solved <b>${t.done}</b> of <b>${t.total}</b> exercises.
       </p>
       ${svg}
       <div class="legend">
@@ -382,7 +382,7 @@
       <p class="sub">${esc(q.summary || '')}</p>
       <div class="bar"><i style="width:${(p.done / p.total) * 100}%"></i></div>
       <div class="tabs">
-        <button data-tab="lesson" class="${tab === 'lesson' ? 'on' : ''}">الشرح · Lesson</button>
+        <button data-tab="lesson" class="${tab === 'lesson' ? 'on' : ''}">Lesson</button>
         <button data-tab="exercises" class="${tab === 'exercises' ? 'on' : ''}">Exercises ${p.done}/${p.total}</button>
       </div>
       <div id="tab-body"></div>
@@ -395,7 +395,7 @@
     const show = (t) => {
       app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
       if (t === 'lesson') {
-        body.innerHTML = `<article class="prose lesson">${window.MD.render(q.lesson || 'لا يوجد شرح.')}</article>
+        body.innerHTML = `<article class="prose lesson">${window.MD.render(q.lesson || 'No lesson.')}</article>
           <div style="margin-top:30px;text-align:center"><a class="btn" href="#/ex/${q.id}/${q.exercises[0].id}">Start the exercises →</a></div>`;
       } else body.innerHTML = `<div class="ex-list">${exRows(q.id, q.exercises)}</div>`;
       history.replaceState(null, '', `#/quest/${q.id}/${t}`);
@@ -503,11 +503,11 @@
     });
 
     const STAGE = {
-      compile: ['Compilation error', 'bad', 'الكود ما ترجم. اقرأ أول خطأ من فوق: فيه اسم الملف ورقم السطر.'],
-      forbidden: ['Forbidden function', 'bad', 'استخدمت دالة مو مسموحة في هذا التمرين.'],
-      test: ['Test failed', 'bad', 'دالتك رجعت نتيجة غلط في هالحالة. جربها في main.c بنفس القيم.'],
-      crash: ['Crash / memory error', 'bad', 'البرنامج طاح، أو فيه خطأ ذاكرة (قراءة برا الحدود، استخدام بعد free، تسريب...).'],
-      timeout: ['Timeout', 'warn', 'الكود أخذ وقت طويل: يمكن فيه حلقة لا نهائية، أو الخوارزمية بطيئة.'],
+      compile: ['Compilation error', 'bad', 'Your code did not compile. Read the first error from the top: it gives the file name and line number.'],
+      forbidden: ['Forbidden function', 'bad', 'You used a function that is not allowed in this exercise.'],
+      test: ['Test failed', 'bad', 'Your function returned a wrong result for this case. Try it in main.c with the same values.'],
+      crash: ['Crash / memory error', 'bad', 'The program crashed, or has a memory error (out-of-bounds read, use after free, leak...).'],
+      timeout: ['Timeout', 'warn', 'Your code took too long: maybe an infinite loop, or the algorithm is too slow.'],
     };
 
     async function submit() {
@@ -532,8 +532,8 @@
           else showAfter();
         } else {
           save();
-          const [title, cls, ar] = STAGE[r.stage] || ['Failed', 'bad', ''];
-          out.innerHTML = `<div class="c-title ${cls}">✗ ${title} <span class="ms">${r.ms || ''} ms · try ${store.tries[k]}</span></div><pre>${esc(r.message || '')}</pre><div class="ar">${ar}</div>`;
+          const [title, cls, hint] = STAGE[r.stage] || ['Failed', 'bad', ''];
+          out.innerHTML = `<div class="c-title ${cls}">✗ ${title} <span class="ms">${r.ms || ''} ms · try ${store.tries[k]}</span></div><pre>${esc(r.message || '')}</pre><div class="hint-msg">${hint}</div>`;
         }
       } catch (err) {
         out.innerHTML = `<div class="c-title bad">Server error</div><pre>${esc(err.message)}</pre><div class="dim">Is the server still running? (node server.js)</div>`;
@@ -630,10 +630,10 @@
           <h1>${esc(cp.title)}</h1>
           <p class="sub">${esc(cp.summary)}<br>${L} levels · ${cp.minutes} minutes · recommended after Quest ${esc(cp.after.replace('q', ''))}</p>
           <ul class="rules">
-            <li>كل مستوى يطلع لك فيه تمرين <b>عشوائي</b> من مجموعة تمارين.</li>
-            <li>لازم تنجح في المستوى عشان تنتقل للي بعده. تقدر تعيد التسليم كم ما تبي لين يخلص الوقت.</li>
-            <li>كل مستوى له وزن، وكل ما كان المستوى أعلى كان وزنه أكبر. الدرجة = مجموع أوزان المستويات اللي نجحت فيها.</li>
-            <li>في الامتحان ما فيه حلول ولا شرح. جرّب كودك بـ <b>Run</b> قبل لا تسلّم.</li>
+            <li>Each level gives you a <b>random</b> exercise from a pool.</li>
+            <li>You must pass a level to move on to the next one. You can resubmit as many times as you like until time runs out.</li>
+            <li>Each level has a weight, and higher levels weigh more. Your score = the sum of the weights of the levels you passed.</li>
+            <li>The exam has no solutions and no lessons. Test your code with <b>Run</b> before you submit.</li>
           </ul>
           <div style="display:flex;gap:12px;flex-wrap:wrap">
             ${
@@ -661,7 +661,7 @@
     const show = (t) => {
       app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
       if (t === 'training') {
-        body.innerHTML = `<p class="sub" dir="rtl" style="font-family:var(--arabic);font-size:14px">تدرّب على كل تمارين هذا الجيك بوينت بدون وقت. التمارين اللي تحلها هني ما تحسب في درجة الامتحان.</p>
+        body.innerHTML = `<p class="sub" style="font-family:var(--sans);font-size:14px">Practice every exercise of this checkpoint with no time limit. Exercises you solve here do not count toward your exam score.</p>
           <div class="ex-list">${cp.levels
             .map((lv, i) => {
               const exs = lv.pool.map((ref) => DATA.ex.get(ref));
@@ -786,12 +786,12 @@
     const { cp, rec } = res;
     setCrumbs([{ label: 'Map', href: '#/' }, { label: cp.title, href: `#/checkpoint/${cp.id}` }, { label: 'Result' }]);
     const msg =
-      rec.score >= 99.9 ? 'ممتاز! نجحت في كل المستويات.' : rec.score >= 50 ? 'شغل زين. راجع المستويات اللي ما وصلت لها وعيد المحاولة.' : 'لا تيأس: الجيك بوينت يتعلم بالتكرار. تدرّب على التمارين وارجع.';
+      rec.score >= 99.9 ? 'Excellent! You passed every level.' : rec.score >= 50 ? 'Good work. Review the levels you did not reach and try again.' : 'Don\'t give up: checkpoints are learned through repetition. Practice the exercises and come back.';
     app.innerHTML = `<div class="page result-page">
       <div style="color:var(--text-dim);letter-spacing:.12em">${esc(cp.title.toUpperCase())} — ${rec.reason === 'time' ? 'TIME IS UP' : 'FINISHED'}</div>
       <div class="big" style="color:${scoreColor(rec.score)}">${fmtPct(rec.score)}</div>
       <div style="color:var(--text-dim)">${rec.passed} / ${cp.levels.length} levels · ${fmtTime(rec.used)}</div>
-      <p dir="rtl" style="font-family:var(--arabic);font-size:16px;margin:26px 0">${msg}</p>
+      <p style="font-family:var(--sans);font-size:16px;margin:26px 0">${msg}</p>
       <a class="btn" href="#/checkpoint/${cp.id}/training">Train on this checkpoint</a>
       <a class="btn ghost" href="#/">Back to the map</a>
     </div>`;

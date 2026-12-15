@@ -3,14 +3,14 @@ title: Programs: argc & argv
 summary: Real programs that read their command-line arguments.
 
 @@LESSON
-# الكويست 06 — البرامج و argc / argv
+# Quest 06 — Programs and argc / argv
 
-## main الحقيقية
+## The real main
 ```c
 int main(int argc, char **argv)
 ```
-- `argc` = عدد الكلمات في سطر الأوامر، **مع** اسم البرنامج.
-- `argv` = مصفوفة نصوص. `argv[0]` اسم البرنامج، و`argv[argc]` دايماً `NULL`.
+- `argc` = the number of words on the command line, **including** the program name.
+- `argv` = an array of strings. `argv[0]` is the program name, and `argv[argc]` is always `NULL`.
 
 ```console
 $ ./a.out hello "C piscine" 42
@@ -19,12 +19,12 @@ $ ./a.out hello "C piscine" 42
 argc = 4
 argv[0] = "./a.out"
 argv[1] = "hello"
-argv[2] = "C piscine"     ← علامات التنصيص تخلي المسافة جزء من الكلمة
-argv[3] = "42"            ← نص! مو رقم
+argv[2] = "C piscine"     ← quotes make the space part of the word
+argv[3] = "42"            ← a string! not a number
 ```
 
-## قوالب تتكرر كثير في البسين
-**"إذا عدد الـ arguments غلط، اطبع سطر جديد بس":**
+## Templates that come up a lot in the piscine
+**"If the number of arguments is wrong, print just a newline":**
 ```c
 int main(int argc, char **argv)
 {
@@ -33,13 +33,13 @@ int main(int argc, char **argv)
 		write(1, "\n", 1);
 		return (0);
 	}
-	/* الشغل على argv[1] */
+	/* work on argv[1] */
 	write(1, "\n", 1);
 	return (0);
 }
 ```
 
-**المرور على كل الـ arguments:**
+**Going through every argument:**
 ```c
 int i = 1;
 while (i < argc)
@@ -50,16 +50,16 @@ while (i < argc)
 }
 ```
 
-## ترتيب نصوص
-عشان ترتب `argv`، تقارنها بـ `ft_strcmp` وتبدّل **المؤشرات** (مو النصوص نفسها):
+## Sorting strings
+To sort `argv`, compare with `ft_strcmp` and swap the **pointers** (not the strings themselves):
 ```c
 char *tmp = argv[i];
 argv[i] = argv[j];
 argv[j] = tmp;
 ```
 
-## كيف يصحح الموقع البرامج؟
-المصحح يشغّل برنامجك وبرنامج المرجع بنفس الـ arguments، ويقارن المخرجات حرف بحرف. الخطأ يطلع لك بهالشكل:
+## How does the site grade programs?
+The grader runs your program and the reference program with the same arguments, and compares the output character by character. An error looks like this:
 ```console
 $ ./first_word "  hello world" | cat -e
 --- got:
@@ -67,43 +67,43 @@ hello $
 --- expected:
 hello$
 ```
-`cat -e` يحط `$` في آخر كل سطر، عشان تشوف المسافات الزايدة والأسطر الناقصة.
+`cat -e` puts a `$` at the end of each line, so you can see extra spaces and missing lines.
 
-## التحقق من الأخطاء
-برنامج مثل `do_op` يستقبل أرقام كنصوص، فتحولها بـ `ft_atoi`. وفكّر دايماً في الحالات الحساسة: **القسمة على صفر**، وعامل (operator) غير معروف، وعدد arguments غلط.
+## Error checking
+A program like `do_op` receives numbers as strings, so you convert them with `ft_atoi`. And always think about the tricky cases: **division by zero**, an unknown operator, and a wrong number of arguments.
 
-## المدخلات القياسية (stdin) والـ filters
-كل برنامج يبدأ ومعه 3 قنوات مفتوحة:
+## Standard input (stdin) and filters
+Every program starts with 3 open channels:
 
-| القناة | رقمها (fd) | في stdio |
+| Channel | Number (fd) | In stdio |
 |---|---|---|
-| المدخل القياسي | 0 | `stdin` |
-| المخرج القياسي | 1 | `stdout` |
-| مخرج الأخطاء | 2 | `stderr` |
+| Standard input | 0 | `stdin` |
+| Standard output | 1 | `stdout` |
+| Standard error | 2 | `stderr` |
 
-الـ **filter** برنامج يقرأ من `stdin` لين النهاية (EOF)، ويكتب النتيجة في `stdout`. هذي فلسفة Unix: برامج صغيرة تربطها مع بعض بالـ pipe `|`:
+A **filter** is a program that reads from `stdin` until the end (EOF) and writes the result to `stdout`. This is the Unix philosophy: small programs connected together with the pipe `|`:
 ```console
 $ printf 'hello world\n' | ./my_filter
 $ ./my_filter < file.txt
 $ cat *.c | ./strip_comments | ./mini_wc
 ```
 
-الحلقة الكلاسيكية من الفصل الأول في كتاب K&R:
+The classic loop from chapter 1 of K&R:
 ```c
 #include <stdio.h>
 
 int main(void)
 {
-	int c;                          // int مو char!
+	int c;                          // int, not char!
 
 	while ((c = getchar()) != EOF)
 		putchar(c);
 	return (0);
 }
 ```
-> **ليش `int c`؟** `getchar` ترجع أي بايت من 0 إلى 255، **أو** `EOF` (عادة `-1`). يعني 257 قيمة ممكنة، وما تدخل كلها في `char`. وإذا خزنتها في `char`، بايت `0xFF` يصير مثل `EOF` (أو العكس، حسب الجهاز).
+> **Why `int c`?** `getchar` returns any byte from 0 to 255, **or** `EOF` (usually `-1`). That is 257 possible values, and they don't all fit in a `char`. If you store it in a `char`, the byte `0xFF` becomes the same as `EOF` (or the other way round, depending on the machine).
 
-بالـ `read` (بدون stdio):
+With `read` (no stdio):
 ```c
 char buf[4096];
 ssize_t n;
@@ -111,7 +111,7 @@ while ((n = read(0, buf, sizeof buf)) > 0)
 	write(1, buf, n);
 ```
 
-**الأخطاء تروح لـ `stderr`:** `write(2, "Error\n", 6);` أو `fprintf(stderr, ...)`. وبرنامج فشل يرجّع رقم غير الصفر: `return (1);` أو `return (EXIT_FAILURE);`. (أسئلة البسين تطلب منك تطبع `Error` على stdout عشان تنقارن، بس في البرامج الحقيقية مكانها stderr.)
+**Errors go to `stderr`:** `write(2, "Error\n", 6);` or `fprintf(stderr, ...)`. And a program that fails returns a non-zero value: `return (1);` or `return (EXIT_FAILURE);`. (Piscine questions ask you to print `Error` on stdout so it can be compared, but in real programs it belongs on stderr.)
 
 @@EXERCISE print_program_name
 type: program
